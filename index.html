@@ -455,58 +455,7 @@ async function handleEntry(mode) {
   enterDashboard();
         }
   
-window.onload = async () => {
-  initAdminDropdowns();
-  const savedPhone = localStorage.getItem("sscgd_user_phone");
-  if (savedPhone) {
-    const snap = await db.ref("users/" + savedPhone).once("value");
-    if (snap.exists() && snap.val().deviceId === DEVICE_ID) {
-      currentUser = snap.val();
-      enterDashboard();
-    }
-  }
-};
 
-async function handleEntry(mode) {
-  const name = document.getElementById("stuNameInput").value.trim();
-  const phone = document.getElementById("stuPhoneInput").value.trim();
-  const err = document.getElementById("entryError");
-  err.style.display = "none";
-
-  if (!name || phone.length !== 10 || isNaN(phone)) {
-    err.textContent = "कृपया सही नाम और 10 अंकों का मोबाइल नंबर डालें।";
-    err.style.display = "block";
-    return;
-  }
-
-  const devSnap = await db.ref("deviceLocks/" + DEVICE_ID).once("value");
-  const userSnap = await db.ref("users/" + phone).once("value");
-
-  if (devSnap.exists() && devSnap.val().phone !== phone) {
-    err.textContent = "⚠️ यह मोबाइल पहले से दूसरे नंबर (" + devSnap.val().phone + ") से रजिस्टर है।";
-    err.style.display = "block";
-    return;
-  }
-
-  if (userSnap.exists()) {
-    const u = userSnap.val();
-    if (u.deviceId !== DEVICE_ID) {
-      err.textContent = "⚠️ यह अकाउंट दूसरे मोबाइल पर लॉक है।";
-      err.style.display = "block";
-      return;
-    }
-    currentUser = u;
-  } else {
-    const refCode = "GD" + Math.floor(1000 + Math.random() * 9000);
-    currentUser = { name, phone, deviceId: DEVICE_ID, trialStart: Date.now(), isPaid: false, refCode, referrals: 0, earnings: 0 };
-    await db.ref("users/" + phone).set(currentUser);
-    await db.ref("deviceLocks/" + DEVICE_ID).set({ phone, createdAt: Date.now() });
-    await db.ref("refCodes/" + refCode).set(phone);
-  }
-
-  localStorage.setItem("sscgd_user_phone", phone);
-  enterDashboard();
-}
 // ==================== PART 3B-1 SAMAPT ====================
 // ==================== PART 3B-2 START: DASHBOARD, ADMIN AUTH & CHAPTER EXPLORER ====================
 function checkAccessValid() {
