@@ -423,7 +423,38 @@ db.ref("settings").on("value", snap => {
     tBtn.className = appSettings.paymentOn ? "btn btn-green btn-sm" : "btn btn-outline btn-sm";
   }
 });
+  
+window.onload = async () => {
+  initAdminDropdowns();
+  const snap = await db.ref("users/" + DEVICE_ID).once("value");
+  if (snap.exists()) {
+    currentUser = snap.val();
+    enterDashboard();
+  }
+};
 
+async function handleEntry(mode) {
+  const snap = await db.ref("users/" + DEVICE_ID).once("value");
+  if (snap.exists()) {
+    currentUser = snap.val();
+  } else {
+    const refCode = "GD" + Math.floor(1000 + Math.random() * 9000);
+    currentUser = {
+      name: "SSC GD Aspirant",
+      phone: DEVICE_ID,
+      deviceId: DEVICE_ID,
+      trialStart: Date.now(),
+      isPaid: false,
+      refCode,
+      referrals: 0,
+      earnings: 0
+    };
+    await db.ref("users/" + DEVICE_ID).set(currentUser);
+    await db.ref("refCodes/" + refCode).set(DEVICE_ID);
+  }
+  enterDashboard();
+        }
+  
 window.onload = async () => {
   initAdminDropdowns();
   const savedPhone = localStorage.getItem("sscgd_user_phone");
