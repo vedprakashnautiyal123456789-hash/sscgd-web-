@@ -477,10 +477,7 @@ async function handleEntry(mode) {
   enterDashboard();
 }
 // ==================== PART 3B-1 SAMAPT ====================
-
-
-
-  // ==================== PART 3B-2 START: DASHBOARD, ADMIN AUTH & CHAPTER EXPLORER ====================
+// ==================== PART 3B-2 START: DASHBOARD, ADMIN AUTH & CHAPTER EXPLORER ====================
 function checkAccessValid() {
   if (!currentUser) return false;
   if (currentUser.isPaid || !appSettings.paymentOn) return true;
@@ -488,7 +485,7 @@ function checkAccessValid() {
 }
 
 function enterDashboard() {
-  document.getElementById("dashUserName").textContent = currentUser.name + " (" + currentUser.phone + ")";
+  document.getElementById("dashUserName").textContent = "SSC GD Aspirant";
   const badge = document.getElementById("trialBadge");
   if (currentUser.isPaid) {
     badge.textContent = "👑 PRO UNLOCKED";
@@ -581,72 +578,10 @@ function openChapter(idx) {
     </div>`;
 }
 // ==================== PART 3B-2 SAMAPT ====================
-
-// ==================== PART 3B-3 START: NOTES & PYQ SETS READER ====================
-async function openTopicNotes() {
-  navStack.push({ fn: () => openChapter(curChapIdx) });
-  const path = `content/${curSubKey}/${curPartKey}/ch_${curChapIdx}/notes`;
-  document.getElementById("explorerTitle").textContent = "📒 Topic-Wise Notes";
-  document.getElementById("explorerBody").innerHTML = "<p>लोड हो रहा है...</p>";
-  const snap = await db.ref(path).once("value");
-  if (!snap.exists() || !snap.val()) {
-    document.getElementById("explorerBody").innerHTML = `<div class="glass-card">इस अध्याय के नोट्स जल्द ही अपडेट किए जाएंगे।</div>`;
-    return;
-  }
-  const rawCode = snap.val();
-  try {
-    const parsedObj = eval("({" + rawCode.replace(/,\s*$/, "") + "})");
-    document.getElementById("explorerBody").innerHTML = Object.keys(parsedObj).map(k => {
-      const topic = parsedObj[k];
-      return `<div class="list-item" onclick='renderSingleNoteTopic(${JSON.stringify(topic).replace(/'/g, "&#39;")})'>
-        <div><div style="font-weight:700; color:#38bdf8;">${topic.title}</div><div style="font-size:12px; color:var(--muted); margin-top:3px;">${topic.subtitle || ""}</div></div><span>📖</span>
-      </div>`;
-    }).join("");
-  } catch (e) {
-    document.getElementById("explorerBody").innerHTML = `<div class="glass-card">${rawCode}</div>`;
-  }
-}
-
-function renderSingleNoteTopic(topic) {
-  navStack.push({ fn: () => openTopicNotes() });
-  document.getElementById("explorerTitle").textContent = topic.title;
-  document.getElementById("explorerBody").innerHTML = (topic.branches || []).map(br => `
-    <div class="note-branch">
-      <h4 style="color:${br.color || '#38bdf8'}; margin-bottom:10px; font-size:15.5px;">${br.icon || '📌'} ${br.heading}</h4>
-      ${(br.points || []).map(pt => `<div class="note-point">${pt}</div>`).join("")}
-      ${br.trick ? `<div class="trick-box">${br.trick}</div>` : ""}
-    </div>`).join("");
-}
-
-async function openTopicPyqSets() {
-  navStack.push({ fn: () => openChapter(curChapIdx) });
-  const path = `content/${curSubKey}/${curPartKey}/ch_${curChapIdx}/pyq_sets`;
-  document.getElementById("explorerTitle").textContent = "🎯 Topic-Wise PYQ Sets";
-  const snap = await db.ref(path).once("value");
-  if (!snap.exists()) {
-    document.getElementById("explorerBody").innerHTML = `<div class="glass-card">इस अध्याय के PYQ Sets जल्द ही जोड़े जाएंगे।</div>`;
-    return;
-  }
-  const sets = snap.val();
-  document.getElementById("explorerBody").innerHTML = Object.keys(sets).sort((a,b) => Number(a)-Number(b)).map(setNum => `
-    <div class="glass-card">
-      <h4 style="font-size:16px; color:#38bdf8; margin-bottom:10px;">📦 Practice Set - ${setNum}</h4>
-      <button class="btn btn-primary btn-sm" style="margin-bottom:8px;" onclick="startSetQuiz('${path}/${setNum}')">📝 1. Quiz शुरू करें (40 Questions)</button>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="btn btn-gold btn-sm" onclick="viewSetExtra('${path}/${setNum}/sol', '✍️ Handwritten Solution - Set ${setNum}')">✍️ Handwritten Solution</button>
-        <button class="btn btn-green btn-sm" onclick="viewSetExtra('${path}/${setNum}/form', '📐 Formulas & Tricks - Set ${setNum}')">📐 Formulas & Tricks</button>
-      </div>
-    </div>`).join("");
-}
-
-async function viewSetExtra(dbPath, title) {
-  navStack.push({ fn: () => openTopicPyqSets() });
-  document.getElementById("explorerTitle").textContent = title;
-  const snap = await db.ref(dbPath).once("value");
-  document.getElementById("explorerBody").innerHTML = `<div class="handwritten-box">${snap.exists() ? snap.val() : "अभी डेटा उपलब्ध नहीं है।"}</div>`;
-}
-// ==================== PART 3B-3 SAMAPT ====================
   
+
+
+
 
 
 
