@@ -459,7 +459,9 @@ let appSettings = { paymentOn: true, rzpKey: "", link1: "", link49: "", link99: 
 let appliedReferralCode = "";
 let currentPayAmount = 99;
 
-db.ref("settings").on("value", snap => {
+
+  window.onload = () => { initAdminDropdowns(); };
+      db.ref("settings").on("value", snap => {
   if (snap.exists()) {
     appSettings = { ...appSettings, ...snap.val() };
     document.getElementById("cfgRzpKey").value = appSettings.rzpKey || "";
