@@ -387,26 +387,52 @@ const SYLLABUS = {
 };
 // ==================== PART 3A SAMAPT ====================
 
-// ==================== FIREBASE INIT & PROTECTION ====================
+// ==================== FIREBASE INIT & AUTO-LOADER ====================
+let db = null;
 const firebaseConfig = {
   apiKey: "AIzaSyA-V0uRhyg2iQbS7pqroevMqkKnZuy6LzU",
   authDomain: "https://firebaseapp.com",
   databaseURL: "https" + "://ssc-gd-app-80ac0-default-rtdb.asia-southeast1.firebasedatabase.app",
-  
   projectId: "ssc-gd-app-80ac0",
   storageBucket: "ssc-gd-app-80ac0.firebasestorage.app",
   messagingSenderId: "142531860617",
   appId: "1:142531860617:web:5290430c1b096e8565ce58",
   measurementId: "G-R1DV79K312"
 };
-if (typeof firebase !== "undefined" && !firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
+
+function startFirebaseEngine() {
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  db.ref("settings").on("value", snap => {
+    if (snap.exists()) {
+      appSettings = { ...appSettings, ...snap.val() };
+      document.getElementById("cfgRzpKey").value = appSettings.rzpKey || "";
+      document.getElementById("cfgLink1").value = appSettings.link1 || "";
+      document.getElementById("cfgLink49").value = appSettings.link49 || "";
+      document.getElementById("cfgLink99").value = appSettings.link99 || "";
+      document.getElementById("cfgWebLink").value = appSettings.webLink || "";
+      const tBtn = document.getElementById("payToggleBtn");
+      tBtn.textContent = appSettings.paymentOn ? "ON है (चालू)" : "OFF है (बंद)";
+      tBtn.className = appSettings.paymentOn ? "btn btn-green btn-sm" : "btn btn-outline btn-sm";
+    }
+  });
+  db.ref("users/" + DEVICE_ID).once("value").then(snap => {
+    if (snap.exists()) { currentUser = snap.val(); enterDashboard(); }
+  });
 }
-const db = (typeof firebase !== "undefined") ? firebase.database() : null;
-  
 
-
-
+(function loadSdkOrdered() {
+  const s1 = document.createElement("script");
+  s1.src = "https" + "://https://gstatic.com";
+  s1.onload = () => {
+    const s2 = document.createElement("script");
+    s2.src = "https" + "://https://gstatic.com";
+    s2.onload = startFirebaseEngine;
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+})();
+ 
 
 
 
