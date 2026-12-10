@@ -423,11 +423,12 @@ function startFirebaseEngine() {
 
 (function loadSdkOrdered() {
   const s1 = document.createElement("script");
-  s1.src = "https" + "://https://gstatic.com";
+   s1.src = "https" + "://www.gstatic" + ".com/firebasejs/9.23.0/firebase-app-compat.js";
   s1.onload = () => {
     const s2 = document.createElement("script");
-    s2.src = "https" + "://https://gstatic.com";
-    s2.onload = startFirebaseEngine;
+    s2.src = "https" + "://www.gstatic" + ".com/firebasejs/9.23.0/firebase-database-compat.js";
+    s1.src = "https" + "://https://gstatic.com";
+  
     document.head.appendChild(s2);
   };
   document.head.appendChild(s1);
