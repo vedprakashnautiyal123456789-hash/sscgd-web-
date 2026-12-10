@@ -387,7 +387,22 @@ const SYLLABUS = {
 };
 // ==================== PART 3A SAMAPT ====================
 
-
+// ==================== FIREBASE INIT & PROTECTION ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyA-V0uRhyg2iQbS7pqroevMqkKnZuy6LzU",
+  authDomain: "https://firebaseapp.com",
+  databaseURL: "https://firebasedatabase.app",
+  projectId: "ssc-gd-app-80ac0",
+  storageBucket: "ssc-gd-app-80ac0.firebasestorage.app",
+  messagingSenderId: "142531860617",
+  appId: "1:142531860617:web:5290430c1b096e8565ce58",
+  measurementId: "G-R1DV79K312"
+};
+if (typeof firebase !== "undefined" && !firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const db = (typeof firebase !== "undefined") ? firebase.database() : null;
+  
 
 
 
