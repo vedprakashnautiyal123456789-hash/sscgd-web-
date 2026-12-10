@@ -461,29 +461,7 @@ let currentPayAmount = 99;
 
 
   window.onload = () => { initAdminDropdowns(); };
-      db.ref("settings").on("value", snap => {
-  if (snap.exists()) {
-    appSettings = { ...appSettings, ...snap.val() };
-    document.getElementById("cfgRzpKey").value = appSettings.rzpKey || "";
-    document.getElementById("cfgLink1").value = appSettings.link1 || "";
-    document.getElementById("cfgLink49").value = appSettings.link49 || "";
-    document.getElementById("cfgLink99").value = appSettings.link99 || "";
-    document.getElementById("cfgWebLink").value = appSettings.webLink || "";
-    const tBtn = document.getElementById("payToggleBtn");
-    tBtn.textContent = appSettings.paymentOn ? "ON है (चालू)" : "OFF है (बंद)";
-    tBtn.className = appSettings.paymentOn ? "btn btn-green btn-sm" : "btn btn-outline btn-sm";
-  }
-});
-  
-window.onload = async () => {
-  initAdminDropdowns();
-  const snap = await db.ref("users/" + DEVICE_ID).once("value");
-  if (snap.exists()) {
-    currentUser = snap.val();
-    enterDashboard();
-  }
-};
-
+      
 async function handleEntry(mode) {
   const snap = await db.ref("users/" + DEVICE_ID).once("value");
   if (snap.exists()) {
