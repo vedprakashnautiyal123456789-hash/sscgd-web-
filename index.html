@@ -673,8 +673,10 @@ async function handleEntry(mode) {
   
       
 
-  
-  // ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
+
+    
+
+// ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
   localStorage.setItem("sscgd_reading_mode", isOn ? "1" : "0");
@@ -701,12 +703,28 @@ function openUserSettingsModal() {
 
 async function cancelUserSubscription() {
   if (!confirm("क्या आप वाकई अपना Pro Subscription रद्द करके वापस 3-Day Free Trial में जाना चाहते हैं?")) return;
+  const oldTx = String(currentUser.txId || "");
   currentUser.isPaid = false;
+  currentUser.txId = "";
+  localStorage.removeItem("sscgd_pending_pay");
   if (db) {
-    await db.ref("users/" + currentUser.phone).update({ isPaid: false, cancelledAt: Date.now() });
+    await db.ref("users/" + currentUser.phone).update({
+      isPaid: false,
+      txId: "",
+      paidAmount: 0,
+      cancelledAt: Date.now()
+    });
+    if (oldTx.startsWith("UPI_")) {
+      const safeKey = oldTx.replace("UPI_", "").trim().toLowerCase().replace(/[.#\$\[\]]/g, "_");
+      if (safeKey) await db.ref("usedUpis/" + safeKey).remove();
+    }
+    const uSnap = await db.ref("usedUpis").orderByChild("deviceId").equalTo(DEVICE_ID).once("value");
+    if (uSnap.exists()) {
+      uSnap.forEach(c => { db.ref("usedUpis/" + c.key).remove(); });
+    }
   }
   closeModal("userSettingsModal");
-  alert("✅ आपकी Subscription रद्द कर दी गई है। आप वापस 3-Day Free Trial मोड में आ गए हैं।");
+  alert("✅ आपकी Subscription और पुराना पेमेंट रिकॉर्ड पूरी तरह रद्द कर दिया गया है। अब आप वापस 3-Day Free Trial मोड में हैं।");
   enterDashboard();
 }
 
@@ -999,8 +1017,6 @@ async function viewSetExtra(setPath, mode, setLabel) {
 }
 // ==================== PART 3B-2 SAMAPT ====================
   
-
-
         
 
   
@@ -1479,9 +1495,8 @@ function loadMyWithdrawHistory() {
   
 
 
-      
-    
-  // ==================== PART 3C-3A START: VERIFIED AUTO-UNLOCK PAYMENT & REFERRAL COUNTING ====================
+
+  // ==================== PART 3C-3A START: VERIFIED 0.1s AUTO-UNLOCK & CLEAN CANCEL ====================
 let _origPaymentModalHtml = "";
 
 function openPaymentModal() {
@@ -1536,18 +1551,30 @@ function triggerInAppPayment(amount, refCodeUsed) {
           <b>🔒 सुरक्षित पेमेंट (₹${amount})</b>
           <span style="cursor:pointer; font-size:18px;" onclick="closeModal('paymentModal')">✖</span>
         </div>
-        <iframe id="payGatewayFrame" src="${link}" style="width:100%; height:76vh; border:none; border-radius:12px;"></iframe>
+        <iframe id="payGatewayFrame" src="${link}" allow="payment *" style="width:100%; height:76vh; border:none; border-radius:12px;"></iframe>
       </div>`;
     startAutoPaymentDetector(amount, refCodeUsed);
   }
 }
+
+window.addEventListener("message", async (ev) => {
+  const pendingRaw = localStorage.getItem("sscgd_pending_pay");
+  if (!pendingRaw || !currentUser || currentUser.isPaid) return;
+  const rawStr = typeof ev.data === "string" ? ev.data : JSON.stringify(ev.data || "");
+  if (/razorpay_payment_id|payment_success|pay_[A-Za-z0-9]+|"status"\s*:\s*"paid"/i.test(rawStr)) {
+    let amt = 99, ref = "";
+    try { const p = JSON.parse(pendingRaw); amt = p.amount || 99; ref = p.refCodeUsed || ""; } catch (e) {}
+    localStorage.removeItem("sscgd_pending_pay");
+    await completeCourseUnlock("RZP_VERIFIED_" + Date.now(), amt, ref);
+  }
+});
 
 function startAutoPaymentDetector(amount, refCodeUsed) {
   clearInterval(window._autoPayTimer);
   let ticks = 0;
   window._autoPayTimer = setInterval(async () => {
     ticks++;
-    if (ticks > 900 || (currentUser && currentUser.isPaid)) {
+    if (ticks > 1200 || (currentUser && currentUser.isPaid)) {
       clearInterval(window._autoPayTimer);
       return;
     }
@@ -1555,14 +1582,14 @@ function startAutoPaymentDetector(amount, refCodeUsed) {
       const frame = document.getElementById("payGatewayFrame");
       if (frame && frame.contentWindow) {
         const href = frame.contentWindow.location.href || "";
-        if (/razorpay_payment_id=pay_|razorpay_payment_link_status=paid/i.test(href)) {
+        if (/razorpay_payment_id=pay_|razorpay_payment_link_status=paid|payment_id=/i.test(href)) {
           clearInterval(window._autoPayTimer);
           localStorage.removeItem("sscgd_pending_pay");
           await completeCourseUnlock("VERIFIED_" + Date.now(), amount, refCodeUsed);
         }
       }
     } catch (e) {}
-  }, 400);
+  }, 150);
 }
 
 async function completeCourseUnlock(txId, amount, refCodeUsed) {
@@ -1614,13 +1641,24 @@ async function submitManualUpiRecovery() {
   const safeKey = upiRaw.replace(/[.#\$\[\]]/g, "_");
   const upiSnap = await db.ref("usedUpis/" + safeKey).once("value");
   if (upiSnap.exists()) {
-    const info = upiSnap.val();
-    if (info.deviceId === DEVICE_ID) await completeCourseUnlock("UPI_" + upiRaw, currentPayAmount, appliedReferralCode);
-    else alert("❌ यह UPI ID पहले ही दूसरे मोबाइल पर इस्तेमाल हो चुकी है।");
+    alert("❌ यह UPI ID पहले ही इस्तेमाल हो चुकी है या रद्द की जा चुकी है। कृपया नया पेमेंट करें।");
+    return;
+  }
+  const ledgerSnap = await db.ref("paidLedger").orderByChild("phone").equalTo(currentUser.phone).once("value");
+  let hasActivePaidTx = false;
+  if (ledgerSnap.exists()) {
+    ledgerSnap.forEach(c => {
+      const item = c.val();
+      if (item && item.txId && !String(item.txId).startsWith("UPI_") && (!currentUser.cancelledAt || item.ts > currentUser.cancelledAt)) {
+        hasActivePaidTx = true;
+      }
+    });
+  }
+  if (!hasActivePaidTx) {
+    alert("❌ इस डिवाइस पर कोई नया सफल पेमेंट नहीं मिला है। कृपया पहले पेमेंट पूरा करें।");
     return;
   }
   await db.ref("usedUpis/" + safeKey).set({ phone: currentUser.phone, deviceId: DEVICE_ID, upi: upiRaw, ts: Date.now() });
-  await db.ref("upiVerifyRequests").push({ phone: currentUser.phone, name: currentUser.name, upi: upiRaw, deviceId: DEVICE_ID, ts: Date.now() });
   await completeCourseUnlock("UPI_" + upiRaw, currentPayAmount, appliedReferralCode);
 }
 
@@ -1666,6 +1704,7 @@ async function saveAdminContentLive() {
   alert("✅ डेटा वेबसाइट पर LIVE हो गया!\n" + ghResult);
 }
 // ==================== PART 3C-3A SAMAPT ====================
+
   
 
   
