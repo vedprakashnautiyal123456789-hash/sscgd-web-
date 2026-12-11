@@ -426,70 +426,8 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
   </div>
 </div>
 <!-- ==================== PART 2B-2 SAMAPT ==================== -->
-      
-<!-- ==================== PART 3A START: SECURITY, OFFLINE & SYLLABUS ==================== -->
+<!-- ==================== PART 3A START: FIREBASE & SYLLABUS ==================== -->
 <script>
-function triggerBlackout(ms) {
-  const b = document.getElementById("blackoutScreen");
-  if (!b) return;
-  document.body.classList.add("blackout-active");
-  b.classList.add("active");
-  clearTimeout(window._blkTimer);
-  if (ms) {
-    window._blkTimer = setTimeout(() => {
-      document.body.classList.remove("blackout-active");
-      b.classList.remove("active");
-    }, ms);
-  }
-}
-
-document.addEventListener("contextmenu", e => { e.preventDefault(); triggerBlackout(2500); });
-document.addEventListener("copy", e => { e.preventDefault(); triggerBlackout(2500); });
-document.addEventListener("cut", e => { e.preventDefault(); triggerBlackout(2500); });
-document.addEventListener("keyup", e => { if (e.key === "PrintScreen") triggerBlackout(3500); });
-document.addEventListener("keydown", e => {
-  if (e.key === "PrintScreen" || e.key === "F12" || (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J" || e.key === "C")) || (e.ctrlKey && (e.key === "u" || e.key === "U" || e.key === "s" || e.key === "S" || e.key === "p" || e.key === "P"))) {
-    e.preventDefault();
-    triggerBlackout(3500);
-  }
-});
-document.addEventListener("visibilitychange", () => {
-  const b = document.getElementById("blackoutScreen");
-  if (!b) return;
-  if (document.hidden) {
-    document.body.classList.add("blackout-active");
-    b.classList.add("active");
-  } else {
-    setTimeout(() => {
-      document.body.classList.remove("blackout-active");
-      b.classList.remove("active");
-    }, 600);
-  }
-});
-window.addEventListener("blur", () => triggerBlackout(1800));
-
-(function registerOfflineSupport() {
-  if ("serviceWorker" in navigator) {
-    const swCode = `
-      const CACHE = "sscgd-offline-v1";
-      self.addEventListener("install", e => { self.skipWaiting(); });
-      self.addEventListener("activate", e => { e.waitUntil(clients.claim()); });
-      self.addEventListener("fetch", e => {
-        if (e.request.method !== "GET") return;
-        e.respondWith(
-          fetch(e.request).then(res => {
-            const copy = res.clone();
-            caches.open(CACHE).then(c => c.put(e.request, copy));
-            return res;
-          }).catch(() => caches.match(e.request))
-        );
-      });
-    `;
-    const blob = new Blob([swCode], { type: "application/javascript" });
-    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
-  }
-})();
-
 let db = null;
 const firebaseConfig = {
   apiKey: "AIzaSyA-V0uRhyg2iQbS7pqroevMqkKnZuy6LzU",
@@ -548,7 +486,7 @@ const SYLLABUS = {
 };
 // ==================== PART 3A SAMAPT ====================
   
-// ==================== PART 3B-1 START: FIREBASE ENGINE, OFFLINE SYNC & ENTRY ====================
+  // ==================== PART 3B-1 START: FIREBASE ENGINE & ENTRY ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
   if (!fp) {
@@ -574,13 +512,6 @@ function applyLiveCodeParts(partsObj) {
     if (!st) { st = document.createElement("style"); st.id = "livePatchCss"; document.head.appendChild(st); }
     st.innerHTML = partsObj.part1.code;
   }
-  ["part2a", "part2b_1", "part2b_2"].forEach(k => {
-    if (partsObj[k] && partsObj[k].isLive && partsObj[k].code) {
-      let el = document.getElementById("livePatch_" + k);
-      if (!el) { el = document.createElement("div"); el.id = "livePatch_" + k; document.getElementById("scr-dashboard").prepend(el); }
-      el.innerHTML = partsObj[k].code;
-    }
-  });
   ["part3a", "part3b_1", "part3b_2", "part3c_1", "part3c_2", "part3c_3a", "part3c_3b", "part3c_3c"].forEach(k => {
     if (partsObj[k] && partsObj[k].isLive && partsObj[k].code) {
       try { eval(partsObj[k].code); } catch (e) {}
@@ -602,11 +533,7 @@ function startFirebaseEngine() {
   }
   db = firebase.database();
 
-  db.ref("content").on("value", snap => {
-    if (snap.exists()) {
-      try { localStorage.setItem("sscgd_offline_content", JSON.stringify(snap.val())); } catch (e) {}
-    }
-  });
+  db.ref("codeParts/part2a").remove().catch(() => {});
 
   db.ref("settings").on("value", snap => {
     if (snap.exists()) {
@@ -637,7 +564,6 @@ function startFirebaseEngine() {
     if (snap.exists()) {
       const wasPaid = currentUser ? !!currentUser.isPaid : false;
       currentUser = snap.val();
-      try { localStorage.setItem("sscgd_offline_user", JSON.stringify(currentUser)); } catch (e) {}
       if (!wasPaid && currentUser.isPaid) {
         closeModal("paymentModal");
       }
@@ -655,6 +581,12 @@ function startFirebaseEngine() {
 }
 
 (function loadSdkOrdered() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+  }
+  localStorage.removeItem("sscgd_offline_content");
+  localStorage.removeItem("sscgd_offline_user");
+
   const s1 = document.createElement("script");
   s1.src = "https" + "://www.gstatic" + ".com/firebasejs/9.23.0/firebase-app-compat.js";
   s1.onload = () => {
@@ -678,16 +610,11 @@ window.onload = () => {
     const rb = document.getElementById("readingModeBtn");
     if (rb) rb.textContent = "📖 Reading: ON";
   }
-  const cachedUser = localStorage.getItem("sscgd_offline_user");
-  if (cachedUser && !currentUser) {
-    try { currentUser = JSON.parse(cachedUser); enterDashboard(); } catch (e) {}
-  }
 };
 
 async function handleEntry(mode) {
   if (!db) {
-    const cached = localStorage.getItem("sscgd_offline_user");
-    currentUser = cached ? JSON.parse(cached) : { name: "SSC GD Aspirant", phone: DEVICE_ID, deviceId: DEVICE_ID, trialStart: Date.now(), isPaid: false, refCode: "GD" + Math.floor(1000 + Math.random() * 9000), referrals: 0, earnings: 0 };
+    currentUser = { name: "SSC GD Aspirant", phone: DEVICE_ID, deviceId: DEVICE_ID, trialStart: Date.now(), isPaid: false, refCode: "GD" + Math.floor(1000 + Math.random() * 9000), referrals: 0, earnings: 0 };
     enterDashboard();
     return;
   }
@@ -703,6 +630,7 @@ async function handleEntry(mode) {
   enterDashboard();
 }
 // ==================== PART 3B-1 SAMAPT ====================
+
   // ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
@@ -734,7 +662,6 @@ async function cancelUserSubscription() {
   if (db) {
     await db.ref("users/" + currentUser.phone).update({ isPaid: false, cancelledAt: Date.now() });
   }
-  try { localStorage.setItem("sscgd_offline_user", JSON.stringify(currentUser)); } catch (e) {}
   closeModal("userSettingsModal");
   alert("✅ आपकी Subscription रद्द कर दी गई है। आप वापस 3-Day Free Trial मोड में आ गए हैं।");
   enterDashboard();
@@ -805,15 +732,6 @@ function verifyAdminPass() {
 
 function closeModal(id) { document.getElementById(id).classList.remove("active"); }
 
-function getOfflineContentNode(subKey, partKey) {
-  try {
-    const raw = localStorage.getItem("sscgd_offline_content");
-    if (!raw) return null;
-    const all = JSON.parse(raw);
-    return (all[subKey] && all[subKey][partKey]) ? all[subKey][partKey] : null;
-  } catch (e) { return null; }
-}
-
 function formatHandwrittenCopy(rawInput) {
   if (!rawInput) return "";
   let cleanText = String(rawInput).trim();
@@ -862,7 +780,7 @@ function formatHandwrittenCopy(rawInput) {
     return `<div>${line}</div>`;
   }).join("");
   }
-    let navStack = [], curSubKey = "", curPartKey = "", curChapIdx = 0;
+  let navStack = [], curSubKey = "", curPartKey = "", curChapIdx = 0;
 
 function openSubject(subKey) {
   if (!checkAccessValid()) { openPaymentModal(); return; }
@@ -915,19 +833,12 @@ async function openTopicNotesDirect(idx) {
   const path = `content/${curSubKey}/${curPartKey}/ch_${idx}/notes`;
   document.getElementById("explorerTitle").textContent = "📒 " + chapName;
   document.getElementById("explorerBody").innerHTML = "<p>लोड हो रहा है...</p>";
-  let rawCode = null;
-  if (navigator.onLine && db) {
-    const snap = await db.ref(path).once("value");
-    if (snap.exists()) rawCode = snap.val();
-  }
-  if (!rawCode) {
-    const off = getOfflineContentNode(curSubKey, curPartKey);
-    if (off && off["ch_" + idx]) rawCode = off["ch_" + idx].notes;
-  }
-  if (!rawCode) {
+  const snap = await db.ref(path).once("value");
+  if (!snap.exists() || !snap.val()) {
     document.getElementById("explorerBody").innerHTML = `<div class="glass-card">इस अध्याय के नोट्स जल्द ही अपडेट किए जाएंगे।</div>`;
     return;
   }
+  const rawCode = snap.val();
   try {
     const parsedObj = eval("({" + rawCode.replace(/,\s*$/, "") + "})");
     document.getElementById("explorerBody").innerHTML = Object.keys(parsedObj).map(k => {
@@ -957,46 +868,33 @@ async function openCombinedPyqSets() {
   const path = `content/${curSubKey}/${curPartKey}/combined_pyq_sets`;
   document.getElementById("explorerTitle").textContent = "🎯 Topic-Wise PYQ Sets";
   document.getElementById("explorerBody").innerHTML = "<p>सेट्स लोड हो रहे हैं...</p>";
-  let sets = null;
-  if (navigator.onLine && db) {
-    const snap = await db.ref(path).once("value");
-    if (snap.exists()) sets = snap.val();
-  }
-  if (!sets) {
-    const off = getOfflineContentNode(curSubKey, curPartKey);
-    if (off && off.combined_pyq_sets) sets = off.combined_pyq_sets;
-  }
-  if (!sets) {
+  const snap = await db.ref(path).once("value");
+  if (!snap.exists()) {
     document.getElementById("explorerBody").innerHTML = `<div class="glass-card">इस भाग के PYQ Sets जल्द ही जोड़े जाएंगे।</div>`;
     return;
   }
+  const sets = snap.val();
   const hideExtra = (curSubKey === "hindi" || curSubKey === "reasoning");
   document.getElementById("explorerBody").innerHTML = Object.keys(sets).sort((a,b) => Number(a)-Number(b)).map(setNum => `
     <div class="glass-card">
       <h4 style="font-size:16px; color:#38bdf8; margin-bottom:10px;">📦 Practice Set - ${setNum}</h4>
       <button class="btn btn-primary btn-sm" style="margin-bottom:${hideExtra ? '0' : '8px'};" onclick="startSetQuiz('${path}/${setNum}', '${curSubKey}', '${curPartKey}', '${setNum}')">📝 Quiz शुरू करें</button>
       ${hideExtra ? "" : `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="btn btn-gold btn-sm" onclick="viewSetExtra('${path}/${setNum}/sol', '${curSubKey}', '${curPartKey}', '${setNum}', 'sol', '✍️ Handwritten Solution - Set ${setNum}')">✍️ Handwritten Solution</button>
-        <button class="btn btn-green btn-sm" onclick="viewSetExtra('${path}/${setNum}/form', '${curSubKey}', '${curPartKey}', '${setNum}', 'form', '📐 Formulas & Tricks - Set ${setNum}')">📐 Formulas & Tricks</button>
+        <button class="btn btn-gold btn-sm" onclick="viewSetExtra('${path}/${setNum}/sol', '✍️ Handwritten Solution - Set ${setNum}')">✍️ Handwritten Solution</button>
+        <button class="btn btn-green btn-sm" onclick="viewSetExtra('${path}/${setNum}/form', '📐 Formulas & Tricks - Set ${setNum}')">📐 Formulas & Tricks</button>
       </div>`}
     </div>`).join("");
 }
 
-async function viewSetExtra(dbPath, sKey, pKey, setNum, field, title) {
+async function viewSetExtra(dbPath, title) {
   navStack.push({ fn: () => openCombinedPyqSets() });
   document.getElementById("explorerTitle").textContent = title;
-  let raw = null;
-  if (navigator.onLine && db) {
-    const snap = await db.ref(dbPath).once("value");
-    if (snap.exists()) raw = snap.val();
-  }
-  if (!raw) {
-    const off = getOfflineContentNode(sKey, pKey);
-    if (off && off.combined_pyq_sets && off.combined_pyq_sets[setNum]) raw = off.combined_pyq_sets[setNum][field];
-  }
-  document.getElementById("explorerBody").innerHTML = `<div class="handwritten-box">${raw ? formatHandwrittenCopy(raw) : "अभी डेटा उपलब्ध नहीं है।"}</div>`;
+  const snap = await db.ref(dbPath).once("value");
+  document.getElementById("explorerBody").innerHTML = `<div class="handwritten-box">${snap.exists() ? formatHandwrittenCopy(snap.val()) : "अभी डेटा उपलब्ध नहीं है।"}</div>`;
 }
 // ==================== PART 3B-2 SAMAPT ====================
+        
+
   
 // ==================== PART 3C-1 START: ERROR REPORT & RED/GREEN QUIZ WITH BACK ====================
 async function openReportErrorModal() {
