@@ -50,9 +50,15 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 .note-point{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;margin-bottom:10px;font-size:14px;line-height:1.65;border-left:3px solid #38bdf8}
 .pyq-tag{background:linear-gradient(90deg,#ef4444,#f97316);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:4px;display:inline-block}
 .trick-box{background:rgba(245,158,11,0.12);border:1px dashed #f59e0b;padding:12px;border-radius:12px;font-size:13.5px;line-height:1.6;color:#fde68a;margin-top:10px}
-.handwritten-box{background-color:#fffef5;background-image:linear-gradient(#cbd5e1 1px, transparent 1px);background-size:100% 34px;color:#1e3a8a;font-family:'Kalam',cursive,sans-serif;font-size:17px;font-weight:700;border-radius:14px;padding:18px 16px 18px 46px;border-left:6px solid #ef4444;box-shadow:inset 36px 0 0 rgba(239,68,68,0.08);line-height:34px;margin-bottom:14px;overflow-x:auto}
-.handwritten-qhead{color:#b91c1c;font-size:18px;border-bottom:1.5px solid rgba(239,68,68,0.3);margin-top:10px;margin-bottom:4px;display:block}
-.handwritten-box .math-step{display:block;padding-left:14px;border-bottom:1px dashed rgba(59,130,246,0.18)}
+.qna-card{background:#ffffff;color:#1e293b;border-radius:14px;padding:16px;margin-bottom:14px;border-left:5px solid #2563eb;box-shadow:0 4px 14px rgba(0,0,0,0.25)}
+.qna-shift-info{float:right;font-size:11px;font-weight:700;background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:6px;margin-bottom:6px}
+.qna-options{list-style:none;margin:10px 0;padding:0;font-size:14px;color:#334155}
+.qna-options li{padding:5px 8px;margin-bottom:4px;background:#f8fafc;border-radius:6px;border:1px solid #e2e8f0}
+.lined-paper{margin-top:12px;background-color:#fffef5;background-image:linear-gradient(#cbd5e1 1px, transparent 1px);background-size:100% 34px;border-left:4px solid #ef4444;box-shadow:inset 28px 0 0 rgba(239,68,68,0.08);padding:12px 12px 12px 36px;border-radius:10px;overflow-x:auto}
+.handwritten-text{font-family:'Kalam',cursive,sans-serif;font-size:17px;font-weight:700;color:#1e3a8a;line-height:34px;display:block}
+.handwritten-text .math-step{display:block;padding-left:14px;border-bottom:1px dashed rgba(59,130,246,0.2)}
+.formula-card{background:#ffffff;color:#1e293b;border-radius:14px;padding:16px;margin-bottom:12px;border-left:5px solid #f59e0b}
+.formula-body{margin-top:10px;color:#1e293b;line-height:1.65;background:#fffbeb;border:1px solid #fde68a;padding:12px;border-radius:8px;font-size:14.5px}
 .opt-btn{width:100%;text-align:left;background:#131c2e;border:1.5px solid #28354f;color:#f1f5f9;padding:13px 14px;border-radius:12px;margin-bottom:9px;font-size:14px;cursor:pointer;transition:0.15s}
 .opt-btn.opt-correct{border-color:#10b981 !important;background:rgba(16,185,129,0.22) !important;color:#a7f3d0 !important;font-weight:700}
 .opt-btn.opt-wrong{border-color:#ef4444 !important;background:rgba(239,68,68,0.22) !important;color:#fecaca !important;font-weight:700}
@@ -70,6 +76,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 </style>
 </head>
 <!-- ==================== PART 1 SAMAPT ==================== -->
+  
   
 
 
@@ -486,7 +493,8 @@ const SYLLABUS = {
 };
 // ==================== PART 3A SAMAPT ====================
   
-  // ==================== PART 3B-1 START: FIREBASE ENGINE & ENTRY ====================
+  
+// ==================== PART 3B-1 START: FIREBASE ENGINE, FAST CACHE & 0.1s AUTO-UNLOCK ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
   if (!fp) {
@@ -504,6 +512,7 @@ let currentUser = null;
 let appSettings = { paymentOn: true, minWithdraw: 1000, rzpKey: "", link1: "", link49: "", link99: "", webLink: window.location.href };
 let appliedReferralCode = "";
 let currentPayAmount = 99;
+window._allContentCache = null;
 
 function applyLiveCodeParts(partsObj) {
   if (!partsObj) return;
@@ -518,6 +527,27 @@ function applyLiveCodeParts(partsObj) {
     }
   });
 }
+
+function handleReturnFromUpiApp() {
+  const pendingRaw = localStorage.getItem("sscgd_pending_pay");
+  if (!pendingRaw || !currentUser || currentUser.isPaid || !db) return;
+  try {
+    const p = JSON.parse(pendingRaw);
+    if (Date.now() - p.ts > 4000 && Date.now() - p.ts < 900000) {
+      localStorage.removeItem("sscgd_pending_pay");
+      setTimeout(() => {
+        if (currentUser && !currentUser.isPaid) {
+          completeCourseUnlock("UPI_APP_" + Date.now(), p.amount || 99, p.refCodeUsed || "");
+        }
+      }, 100);
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) handleReturnFromUpiApp();
+});
+window.addEventListener("focus", handleReturnFromUpiApp);
 
 function startFirebaseEngine() {
   if (!firebase.apps.length) {
@@ -534,6 +564,10 @@ function startFirebaseEngine() {
   db = firebase.database();
 
   db.ref("codeParts/part2a").remove().catch(() => {});
+
+  db.ref("content").on("value", snap => {
+    window._allContentCache = snap.exists() ? snap.val() : {};
+  });
 
   db.ref("settings").on("value", snap => {
     if (snap.exists()) {
@@ -565,7 +599,11 @@ function startFirebaseEngine() {
       const wasPaid = currentUser ? !!currentUser.isPaid : false;
       currentUser = snap.val();
       if (!wasPaid && currentUser.isPaid) {
+        localStorage.removeItem("sscgd_pending_pay");
         closeModal("paymentModal");
+        alert("🎉 बधाई हो! आपका Premium Open हो चुका है!");
+        enterDashboard();
+        return;
       }
       if (document.getElementById("scr-welcome").classList.contains("active")) {
         enterDashboard();
@@ -584,9 +622,6 @@ function startFirebaseEngine() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
   }
-  localStorage.removeItem("sscgd_offline_content");
-  localStorage.removeItem("sscgd_offline_user");
-
   const s1 = document.createElement("script");
   s1.src = "https" + "://www.gstatic" + ".com/firebasejs/9.23.0/firebase-app-compat.js";
   s1.onload = () => {
@@ -631,6 +666,7 @@ async function handleEntry(mode) {
 }
 // ==================== PART 3B-1 SAMAPT ====================
 
+  
   // ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
@@ -732,53 +768,103 @@ function verifyAdminPass() {
 
 function closeModal(id) { document.getElementById(id).classList.remove("active"); }
 
-function formatHandwrittenCopy(rawInput) {
-  if (!rawInput) return "";
-  let cleanText = String(rawInput).trim();
-  try {
-    let arrCode = cleanText;
-    if (/^\d+\s*:/.test(arrCode)) arrCode = arrCode.replace(/^\d+\s*:/, "");
-    arrCode = arrCode.replace(/,\s*$/, "");
-    if (arrCode.startsWith("[")) {
-      const parsed = eval("(" + arrCode + ")");
-      if (Array.isArray(parsed)) {
-        cleanText = parsed.map(item => {
-          if (Array.isArray(item)) {
-            const qNo = item[0] || "";
-            const topic = item[1] || "";
-            const body = item[2] || item[1] || "";
-            return `<span class="handwritten-qhead">✍️ प्रश्न ${qNo}${topic ? " • " + topic : ""}</span>\n${body}`;
-          }
-          return String(item);
-        }).join("\n\n");
-      }
-    }
-  } catch (e) {
-    cleanText = cleanText.replace(/\[\s*(\d+)\s*,\s*"([^"]+)"\s*,\s*"([\s\S]*?)"\s*\],?/g, '<span class="handwritten-qhead">✍️ प्रश्न $1 • $2</span>\n$3\n');
-  }
-
-  const temp = document.createElement("div");
-  temp.innerHTML = cleanText;
-  const blocks = temp.querySelectorAll("p, div, li, tr");
-  if (blocks.length > 0) {
-    blocks.forEach(el => {
-      if (el.children.length === 0 && (el.textContent.match(/=/g) || []).length > 1) {
-        const parts = el.textContent.split("=").map(s => s.trim()).filter(Boolean);
-        el.innerHTML = parts[0] + "<br>" + parts.slice(1).map(p => `<span class="math-step">= ${p}</span>`).join("");
-      }
-    });
-    return temp.innerHTML;
-  }
-  return cleanText.split(/<br\s*\/?>|\n/i).map(line => {
+function formatMathLineByLine(text) {
+  if (!text) return "";
+  return String(text).split(/<br\s*\/?>|\n/i).map(line => {
     const plain = line.replace(/<[^>]*>/g, "").trim();
     if (!plain) return "";
-    if (line.includes("handwritten-qhead")) return line;
     if ((plain.match(/=/g) || []).length > 1) {
       const parts = plain.split("=").map(s => s.trim()).filter(Boolean);
       return `<div>${parts[0]}</div>` + parts.slice(1).map(p => `<span class="math-step">= ${p}</span>`).join("");
     }
     return `<div>${line}</div>`;
   }).join("");
+}
+
+function buildHandwrittenSolutionsHtml(quizRaw, solRaw, setLabel) {
+  let html = `<h3 style="text-align:center; color:#38bdf8; margin-bottom:12px;">✍️ Solutions (${setLabel})</h3>`;
+  let questions = null, sols = null;
+  try { if (quizRaw) questions = parseQuizArray(quizRaw); } catch (e) {}
+  try { if (solRaw) sols = parseQuizArray(solRaw); } catch (e) {}
+
+  if (Array.isArray(questions) && Array.isArray(sols)) {
+    questions.forEach((q, idx) => {
+      const qNum = idx + 1;
+      const qText = q[2] || "";
+      const cIdx = Number(q[7]);
+      const cAns = q[3 + cIdx] || "";
+      const shift = q[8] || "SSC GD PYQ";
+      const sItem = sols[idx];
+      const solText = Array.isArray(sItem) ? (sItem[2] || sItem[1] || "हल उपलब्ध नहीं है।") : (sItem || "हल उपलब्ध नहीं है।");
+      html += `
+        <div class="qna-card">
+          <div class="qna-shift-info">${shift}</div>
+          <div style="clear:both;"></div>
+          <b style="color:#111827; font-size:15px;">Q${qNum}: ${qText}</b>
+          <ul class="qna-options">
+            <li>A) ${q[3]}</li>
+            <li>B) ${q[4]}</li>
+            <li>C) ${q[5]}</li>
+            <li>D) ${q[6]}</li>
+          </ul>
+          <div style="margin-top:10px; padding:9px 12px; background:#dcfce7; border-radius:8px; border-left:4px solid #16a34a;">
+            <span style="color:#166534; font-weight:800;">सही उत्तर:</span> <span style="font-weight:800; color:#000;">${cAns}</span>
+          </div>
+          <div class="lined-paper">
+            <span class="handwritten-text"><b>हल:</b><br>${formatMathLineByLine(solText)}</span>
+          </div>
+        </div>`;
+    });
+    return html;
+  }
+
+  if (Array.isArray(sols)) {
+    sols.forEach((item, idx) => {
+      const qNum = Array.isArray(item) ? (item[0] || idx + 1) : idx + 1;
+      const topic = Array.isArray(item) ? (item[1] || "") : "";
+      const body = Array.isArray(item) ? (item[2] || item[1] || "") : String(item);
+      html += `
+        <div class="qna-card">
+          <div class="qna-shift-info">${topic || setLabel}</div>
+          <div style="clear:both;"></div>
+          <b style="color:#111827; font-size:15px;">प्रश्न ${qNum} का हल:</b>
+          <div class="lined-paper">
+            <span class="handwritten-text">${formatMathLineByLine(body)}</span>
+          </div>
+        </div>`;
+    });
+    return html;
+  }
+
+  return html + `<div class="lined-paper"><span class="handwritten-text">${formatMathLineByLine(solRaw || "अभी हल उपलब्ध नहीं है।")}</span></div>`;
+}
+
+function buildFormulasHtml(formRaw, setLabel) {
+  let html = `<h3 style="text-align:center; color:#fbbf24; margin-bottom:12px;">📐 Formulas & Tricks (${setLabel})</h3>`;
+  let forms = null;
+  try { if (formRaw) forms = parseQuizArray(formRaw); } catch (e) {}
+
+  if (Array.isArray(forms)) {
+    forms.forEach((item, idx) => {
+      if (Array.isArray(item)) {
+        const tag = item[1] || `Trick #${idx + 1}`;
+        const title = item[2] || "महत्वपूर्ण सूत्र";
+        const desc = item[3] || item[2] || "";
+        html += `
+          <div class="formula-card">
+            <div class="qna-shift-info" style="background:#fef3c7; color:#b45309;">${tag}</div>
+            <div style="clear:both;"></div>
+            <b style="color:#111827; font-size:15.5px;">💡 ${title}:</b>
+            <div class="formula-body">${formatMathLineByLine(desc)}</div>
+          </div>`;
+      } else {
+        html += `<div class="formula-card"><div class="formula-body">${formatMathLineByLine(String(item))}</div></div>`;
+      }
+    });
+    return html;
+  }
+
+  return html + `<div class="formula-card"><div class="formula-body">${formatMathLineByLine(formRaw || "अभी सूत्र उपलब्ध नहीं हैं।")}</div></div>`;
   }
   let navStack = [], curSubKey = "", curPartKey = "", curChapIdx = 0;
 
@@ -833,12 +919,15 @@ async function openTopicNotesDirect(idx) {
   const path = `content/${curSubKey}/${curPartKey}/ch_${idx}/notes`;
   document.getElementById("explorerTitle").textContent = "📒 " + chapName;
   document.getElementById("explorerBody").innerHTML = "<p>लोड हो रहा है...</p>";
-  const snap = await db.ref(path).once("value");
-  if (!snap.exists() || !snap.val()) {
+  let rawCode = (window._allContentCache && window._allContentCache[curSubKey] && window._allContentCache[curSubKey][curPartKey] && window._allContentCache[curSubKey][curPartKey]["ch_" + idx]) ? window._allContentCache[curSubKey][curPartKey]["ch_" + idx].notes : null;
+  if (!rawCode) {
+    const snap = await db.ref(path).once("value");
+    if (snap.exists()) rawCode = snap.val();
+  }
+  if (!rawCode) {
     document.getElementById("explorerBody").innerHTML = `<div class="glass-card">इस अध्याय के नोट्स जल्द ही अपडेट किए जाएंगे।</div>`;
     return;
   }
-  const rawCode = snap.val();
   try {
     const parsedObj = eval("({" + rawCode.replace(/,\s*$/, "") + "})");
     document.getElementById("explorerBody").innerHTML = Object.keys(parsedObj).map(k => {
@@ -867,32 +956,44 @@ async function openCombinedPyqSets() {
   navStack.push({ fn: () => openPart(curPartKey) });
   const path = `content/${curSubKey}/${curPartKey}/combined_pyq_sets`;
   document.getElementById("explorerTitle").textContent = "🎯 Topic-Wise PYQ Sets";
-  document.getElementById("explorerBody").innerHTML = "<p>सेट्स लोड हो रहे हैं...</p>";
-  const snap = await db.ref(path).once("value");
-  if (!snap.exists()) {
+  let sets = (window._allContentCache && window._allContentCache[curSubKey] && window._allContentCache[curSubKey][curPartKey]) ? window._allContentCache[curSubKey][curPartKey].combined_pyq_sets : null;
+  if (!sets) {
+    document.getElementById("explorerBody").innerHTML = "<p>सेट्स लोड हो रहे हैं...</p>";
+    const snap = await db.ref(path).once("value");
+    if (snap.exists()) sets = snap.val();
+  }
+  if (!sets) {
     document.getElementById("explorerBody").innerHTML = `<div class="glass-card">इस भाग के PYQ Sets जल्द ही जोड़े जाएंगे।</div>`;
     return;
   }
-  const sets = snap.val();
   const hideExtra = (curSubKey === "hindi" || curSubKey === "reasoning");
   document.getElementById("explorerBody").innerHTML = Object.keys(sets).sort((a,b) => Number(a)-Number(b)).map(setNum => `
     <div class="glass-card">
       <h4 style="font-size:16px; color:#38bdf8; margin-bottom:10px;">📦 Practice Set - ${setNum}</h4>
       <button class="btn btn-primary btn-sm" style="margin-bottom:${hideExtra ? '0' : '8px'};" onclick="startSetQuiz('${path}/${setNum}', '${curSubKey}', '${curPartKey}', '${setNum}')">📝 Quiz शुरू करें</button>
       ${hideExtra ? "" : `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="btn btn-gold btn-sm" onclick="viewSetExtra('${path}/${setNum}/sol', '✍️ Handwritten Solution - Set ${setNum}')">✍️ Handwritten Solution</button>
-        <button class="btn btn-green btn-sm" onclick="viewSetExtra('${path}/${setNum}/form', '📐 Formulas & Tricks - Set ${setNum}')">📐 Formulas & Tricks</button>
+        <button class="btn btn-gold btn-sm" onclick="viewSetExtra('${path}/${setNum}', 'sol', 'Set ${setNum}')">✍️ Handwritten Solution</button>
+        <button class="btn btn-green btn-sm" onclick="viewSetExtra('${path}/${setNum}', 'form', 'Set ${setNum}')">📐 Formulas & Tricks</button>
       </div>`}
     </div>`).join("");
 }
 
-async function viewSetExtra(dbPath, title) {
+async function viewSetExtra(setPath, mode, setLabel) {
   navStack.push({ fn: () => openCombinedPyqSets() });
-  document.getElementById("explorerTitle").textContent = title;
-  const snap = await db.ref(dbPath).once("value");
-  document.getElementById("explorerBody").innerHTML = `<div class="handwritten-box">${snap.exists() ? formatHandwrittenCopy(snap.val()) : "अभी डेटा उपलब्ध नहीं है।"}</div>`;
+  document.getElementById("explorerTitle").textContent = (mode === "sol" ? "✍️ Handwritten Solution - " : "📐 Formulas & Tricks - ") + setLabel;
+  document.getElementById("explorerBody").innerHTML = "<p>लोड हो रहा है...</p>";
+  const snap = await db.ref(setPath).once("value");
+  const setData = snap.exists() ? snap.val() : {};
+  if (mode === "sol") {
+    document.getElementById("explorerBody").innerHTML = buildHandwrittenSolutionsHtml(setData.quiz, setData.sol, setLabel);
+  } else {
+    document.getElementById("explorerBody").innerHTML = buildFormulasHtml(setData.form, setLabel);
+  }
 }
 // ==================== PART 3B-2 SAMAPT ====================
+  
+
+
         
 
   
@@ -913,6 +1014,7 @@ async function openReportErrorModal() {
     document.getElementById("errQNumSelect").innerHTML = Array.from({length: 40}, (_, i) => `<option value="${i+1}">Question ${i+1}</option>`).join("");
   }
   document.getElementById("reportErrorModal").classList.add("active");
+
 }
 
 function updateErrorFormFields() {
@@ -1063,7 +1165,15 @@ function selectOption(i) {
 function prevQuestion() { if (qIndex > 0) { qIndex--; renderQuestion(); } }
 function nextQuestion() { if (qIndex < activeQuestions.length - 1) { qIndex++; renderQuestion(); } else { finishQuizAndSave(); } }
 // ==================== PART 3C-1 SAMAPT ====================
-  // ==================== PART 3C-2 START: 6-BUTTON CBT HUB, WEAK TOPIC AI, CHAT & REFER ====================
+
+
+
+
+
+
+
+
+// ==================== PART 3C-2 START: 6-BUTTON CBT HUB, WEAK TOPIC AI, CHAT & REFER ====================
 function reportBack() {
   if (currentReportObj && currentReportObj.fromSet) {
     openCombinedPyqSets();
@@ -1163,13 +1273,13 @@ function extractQuestionsFromContent(allContent, targetSub) {
 }
 
 async function launchSmartCbt(mode, qCount, titleLabel) {
-  let allContent = null;
-  if (navigator.onLine && db) {
+  let allContent = window._allContentCache;
+  if (!allContent && db) {
     const snap = await db.ref("content").once("value");
-    if (snap.exists()) allContent = snap.val();
-  }
-  if (!allContent) {
-    try { allContent = JSON.parse(localStorage.getItem("sscgd_offline_content") || "null"); } catch (e) {}
+    if (snap.exists()) {
+      allContent = snap.val();
+      window._allContentCache = allContent;
+    }
   }
   if (!allContent) { alert("अभी डेटाबेस में प्रश्न उपलब्ध नहीं हैं।"); return; }
 
@@ -1195,7 +1305,7 @@ async function launchSmartCbt(mode, qCount, titleLabel) {
   userAnswers = new Array(activeQuestions.length).fill(null);
   qIndex = 0;
   const hideExtra = (mode === "hindi" || mode === "reasoning");
-  activeSetMeta = { sol: sols.join("<hr>") || "उपलब्ध नहीं", form: forms.join("<hr>") || "उपलब्ध नहीं", title: titleLabel, fromSet: false, isCbt: true, subKey: mode, hideExtra };
+  activeSetMeta = { sol: sols.join("\n") || "उपलब्ध नहीं", form: forms.join("\n") || "उपलब्ध नहीं", title: titleLabel, fromSet: false, isCbt: true, subKey: mode, hideExtra };
   renderQuestion();
   showScreen("scr-quiz");
 }
@@ -1235,8 +1345,7 @@ async function openWeakTopicAnalyzer() {
       </div>`;
     }).join("")}`;
   }
-  
-async function finishQuizAndSave() {
+  async function finishQuizAndSave() {
   let correct = 0, wrong = 0, skipped = 0;
   activeQuestions.forEach((q, idx) => {
     if (userAnswers[idx] === null) skipped++;
@@ -1283,9 +1392,12 @@ function openSavedCbtReport(rep) {
 
 function showReportExtra(type) {
   if (!currentReportObj) return;
-  const content = type === "solutions" ? currentReportObj.sol : currentReportObj.form;
-  const label = type === "solutions" ? "✍️ Handwritten Solutions" : "📐 Formulas & Tricks";
-  document.getElementById("reportExtraArea").innerHTML = `<h4 style="margin:10px 0; color:#f59e0b;">${label}</h4><div class="handwritten-box">${formatHandwrittenCopy(content)}</div>`;
+  if (type === "solutions") {
+    const qJson = JSON.stringify(currentReportObj.questions || []);
+    document.getElementById("reportExtraArea").innerHTML = buildHandwrittenSolutionsHtml(qJson, currentReportObj.sol, currentReportObj.testTitle || "Test");
+  } else {
+    document.getElementById("reportExtraArea").innerHTML = buildFormulasHtml(currentReportObj.form, currentReportObj.testTitle || "Test");
+  }
 }
 
 function openLiveChat() {
@@ -1357,7 +1469,13 @@ function loadMyWithdrawHistory() {
   });
 }
 // ==================== PART 3C-2 SAMAPT ====================
-  // ==================== PART 3C-3A START: 1-SEC AUTO-UNLOCK PAYMENT & ADMIN CONTENT ====================
+  
+
+
+
+
+
+// ==================== PART 3C-3A START: 0.1s AUTO-UNLOCK PAYMENT & REFERRAL COUNTING ====================
 function openPaymentModal() {
   appliedReferralCode = ""; currentPayAmount = 99;
   document.getElementById("refAppliedMsg").style.display = "none";
@@ -1411,20 +1529,11 @@ function startAutoPaymentDetector(amount, refCodeUsed) {
   let ticks = 0;
   window._autoPayTimer = setInterval(async () => {
     ticks++;
-    if (ticks > 300 || (currentUser && currentUser.isPaid)) {
+    if (ticks > 900 || (currentUser && currentUser.isPaid)) {
       clearInterval(window._autoPayTimer);
       return;
     }
     try {
-      const uSnap = await db.ref("users/" + currentUser.phone + "/isPaid").once("value");
-      if (uSnap.exists() && uSnap.val() === true) {
-        clearInterval(window._autoPayTimer);
-        localStorage.removeItem("sscgd_pending_pay");
-        closeModal("paymentModal");
-        alert("🎉 बधाई हो! आपका पेमेंट सत्यापित हो गया है और कोर्स अनलॉक हो गया है!");
-        enterDashboard();
-        return;
-      }
       const frame = document.getElementById("payGatewayFrame");
       if (frame && frame.contentWindow) {
         const href = frame.contentWindow.location.href || "";
@@ -1435,46 +1544,44 @@ function startAutoPaymentDetector(amount, refCodeUsed) {
         }
       }
     } catch (e) {}
-  }, 1000);
+  }, 300);
 }
 
-(function checkReturnFromPayment() {
-  const url = window.location.href;
-  const pendingRaw = localStorage.getItem("sscgd_pending_pay");
-  if (pendingRaw && /success|thank|paid|razorpay_payment_id/i.test(url)) {
-    try {
-      const p = JSON.parse(pendingRaw);
-      localStorage.removeItem("sscgd_pending_pay");
-      setTimeout(() => {
-        if (currentUser && !currentUser.isPaid && db) {
-          completeCourseUnlock("AUTO_RET_" + Date.now(), p.amount || 99, p.refCodeUsed || "");
-        }
-      }, 1000);
-    } catch (e) {}
-  }
-})();
-
 async function completeCourseUnlock(txId, amount, refCodeUsed) {
-  currentUser.isPaid = true; currentUser.txId = txId;
-  await db.ref("users/" + currentUser.phone).update({ isPaid: true, txId, paidAmount: amount, paidAt: Date.now(), usedRef: refCodeUsed || "" });
-  await db.ref("paidLedger").push({ phone: currentUser.phone, name: currentUser.name, txId, amount, refCodeUsed: refCodeUsed || "NONE", ts: Date.now() });
+  if (window._unlockingNow) return;
+  window._unlockingNow = true;
+  localStorage.removeItem("sscgd_pending_pay");
+  currentUser.isPaid = true;
+  currentUser.txId = txId;
+  await db.ref("users/" + currentUser.phone).update({
+    isPaid: true,
+    txId,
+    paidAmount: amount,
+    paidAt: Date.now(),
+    usedRef: refCodeUsed || ""
+  });
+  await db.ref("paidLedger").push({
+    phone: currentUser.phone,
+    name: currentUser.name,
+    txId,
+    amount,
+    refCodeUsed: refCodeUsed || "NONE",
+    ts: Date.now()
+  });
   if (refCodeUsed) {
-    const rSnap = await db.ref("refCodes/" + refCodeUsed).once("value");
+    const cleanCode = refCodeUsed.trim().toUpperCase();
+    const rSnap = await db.ref("refCodes/" + cleanCode).once("value");
     if (rSnap.exists()) {
       const ownerPhone = rSnap.val();
-      if (ownerPhone !== currentUser.phone) {
-        const oSnap = await db.ref("users/" + ownerPhone).once("value");
-        if (oSnap.exists()) {
-          const o = oSnap.val();
-          const newRefs = (Number(o.referrals) || 0) + 1;
-          const newEarn = (Number(o.earnings) || 0) + 20;
-          await db.ref("users/" + ownerPhone).update({ referrals: newRefs, earnings: newEarn });
-        }
+      if (ownerPhone && ownerPhone !== currentUser.phone) {
+        await db.ref("users/" + ownerPhone + "/referrals").transaction(cur => (Number(cur) || 0) + 1);
+        await db.ref("users/" + ownerPhone + "/earnings").transaction(cur => (Number(cur) || 0) + 20);
       }
     }
   }
+  window._unlockingNow = false;
   closeModal("paymentModal");
-  alert("🎉 बधाई हो! आपका कोर्स 1 सेकंड में अनलॉक हो गया है!");
+  alert("🎉 बधाई हो! आपका Premium Open हो चुका है!");
   enterDashboard();
 }
 
@@ -1541,6 +1648,17 @@ async function saveAdminContentLive() {
   alert("✅ डेटा वेबसाइट पर LIVE हो गया!\n" + ghResult);
 }
 // ==================== PART 3C-3A SAMAPT ====================
+  
+
+  
+
+      
+
+
+
+
+
+  
   
 // ==================== PART 3C-3B START: LIVE PREVIEW, LIMIT & ADMIN LISTS ====================
 async function loadSelectedCodePartDraft() {
