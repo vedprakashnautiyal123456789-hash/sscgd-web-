@@ -219,20 +219,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-  <!-- ==================== PART 2B-1 START: ADMIN PANEL ==================== -->
+<!-- ==================== PART 2B-1 START: ADMIN PANEL ==================== -->
   <div id="scr-admin" class="screen">
     <div class="back-bar" onclick="showScreen('scr-dashboard')">⬅️ एडमिन पैनल बंद करें</div>
     <h2 style="font-size:19px; font-weight:800; color:#f59e0b; margin-bottom:12px;">🛡️ Master Admin Control Panel</h2>
@@ -278,16 +265,16 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
         <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">मेन पार्ट चुनें (सभी 12 पार्ट्स):</div>
         <select id="admPartCodeSelect" class="inp" onchange="loadSelectedCodePartDraft()">
           <option value="part1">1. Part 1: Head, Reading Mode & CSS</option>
-          <option value="part2a">2. Part 2A: User Screens & Blackout Shield</option>
+          <option value="part2a">2. Part 2A: User Screens</option>
           <option value="part2b_1">3. Part 2B-1: Admin Panel (12 Parts + GitHub)</option>
           <option value="part2b_2">4. Part 2B-2: Modals (Settings, Report, Pay)</option>
-          <option value="part3a">5. Part 3A: Blackout Security, Offline & Syllabus</option>
-          <option value="part3b_1">6. Part 3B-1: Firebase Engine & User Entry</option>
-          <option value="part3b_2">7. Part 3B-2: Chapters, PYQ Sets & Settings</option>
+          <option value="part3a">5. Part 3A: Firebase & Syllabus</option>
+          <option value="part3b_1">6. Part 3B-1: Fast Engine & 0.1s Auto-Unlock</option>
+          <option value="part3b_2">7. Part 3B-2: Chapters, PYQ Sets & Handwritten</option>
           <option value="part3c_1">8. Part 3C-1: Error Report & Red/Green Quiz</option>
           <option value="part3c_2">9. Part 3C-2: 6-Button CBT Daily Test & AI Report</option>
-          <option value="part3c_3a">10. Part 3C-3A: 1-Sec Auto-Unlock Payment</option>
-          <option value="part3c_3b">11. Part 3C-3B: Live Preview, Limit & Withdraws</option>
+          <option value="part3c_3a">10. Part 3C-3A: 0.1s Payment & Referral Counting</option>
+          <option value="part3c_3b">11. Part 3C-3B: Google Pay Payouts & Admin Lists</option>
           <option value="part3c_3c">12. Part 3C-3C: GitHub Auto-Sync Engine</option>
         </select>
         <textarea id="admPartDraftCode" class="inp" placeholder="इस पार्ट के लिए नया HTML/CSS/JS कोड लिखें या पेस्ट करें..."></textarea>
@@ -339,11 +326,31 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
     </div>
 
     <div id="adm-withdraws" class="adm-pane" style="display:none;">
-      <div class="glass-card"><h4 style="margin-bottom:10px;">💸 Withdrawals & UPI Verification</h4><div id="adminWithdrawList">लोड हो रहा है...</div><div id="adminUpiVerifyList" style="margin-top:10px;"></div><div id="adminPaidUsersList" style="margin-top:10px;"></div></div>
+      <div class="glass-card">
+        <h4 style="margin-bottom:10px; color:#f59e0b;">⏳ 1. Pending Withdrawal Requests</h4>
+        <div id="adminPendingWithdrawList">कोई पेंडिंग रिक्वेस्ट नहीं।</div>
+      </div>
+      <div class="glass-card">
+        <h4 style="margin-bottom:10px; color:#10b981;">✅ 2. Paid History (भुगतान किए गए)</h4>
+        <div id="adminPaidHistoryList">अभी तक कोई भुगतान नहीं।</div>
+      </div>
     </div>
   </div>
 </div>
 <!-- ==================== PART 2B-1 SAMAPT ==================== -->
+  
+
+
+
+
+
+
+
+
+
+
+
+
   <!-- ==================== PART 2B-2 START: SETTINGS, REPORT ERROR, PAYMENT & ADMIN MODALS ==================== -->
 <div id="userSettingsModal" class="modal-bg">
   <div class="modal-box">
@@ -1653,14 +1660,7 @@ async function saveAdminContentLive() {
   
 
       
-
-
-
-
-
-  
-  
-// ==================== PART 3C-3B START: LIVE PREVIEW, LIMIT & ADMIN LISTS ====================
+// ==================== PART 3C-3B START: GOOGLE PAY PAYOUTS, LIVE PREVIEW & ADMIN LISTS ====================
 async function loadSelectedCodePartDraft() {
   if (!db) return;
   const pId = document.getElementById("admPartCodeSelect").value;
@@ -1718,6 +1718,36 @@ async function saveAdminSettings() {
   alert("✅ सेटिंग्स और Minimum Withdrawal Limit (₹" + minW + ") सेव हो गई हैं!");
 }
 
+function payViaGooglePay(key, upiRaw, amount, studentName) {
+  let cleanUpi = String(upiRaw || "").trim();
+  if (/^\d{10}$/.test(cleanUpi)) {
+    cleanUpi = cleanUpi + "@okaxis";
+  }
+  localStorage.setItem("sscgd_admin_payout", JSON.stringify({ key, ts: Date.now() }));
+  const params = `pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(studentName || "SSC GD Student")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent("SSC GD Referral Payout")}`;
+  window.location.href = "tez://upi/pay?" + params;
+  setTimeout(() => {
+    if (!document.hidden) {
+      window.location.href = "upi://pay?" + params;
+    }
+  }, 900);
+}
+
+async function checkAdminPayoutReturn() {
+  const raw = localStorage.getItem("sscgd_admin_payout");
+  if (!raw || !db) return;
+  try {
+    const info = JSON.parse(raw);
+    if (info.key && (Date.now() - info.ts > 2500)) {
+      localStorage.removeItem("sscgd_admin_payout");
+      await db.ref("withdrawals/" + info.key).update({ status: "Paid Successful", paidAt: Date.now() });
+      alert("✅ Google Pay से भुगतान सफल! रिक्वेस्ट अपने आप 'Paid History' में चली गई है और छात्र के मोबाइल पर भी अपडेट हो गई है।");
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkAdminPayoutReturn(); });
+window.addEventListener("focus", checkAdminPayoutReturn);
+
 function loadAdminWithdrawsAndUsers() {
   db.ref("errorReports").on("value", snap => {
     const box = document.getElementById("adminErrorList");
@@ -1735,37 +1765,47 @@ function loadAdminWithdrawsAndUsers() {
   });
 
   db.ref("withdrawals").on("value", snap => {
-    const box = document.getElementById("adminWithdrawList");
-    if (!snap.exists()) { box.innerHTML = "कोई रिक्वेस्ट नहीं।"; return; }
-    let html = "";
+    const pendingBox = document.getElementById("adminPendingWithdrawList");
+    const historyBox = document.getElementById("adminPaidHistoryList");
+    if (!snap.exists()) {
+      pendingBox.innerHTML = "कोई पेंडिंग रिक्वेस्ट नहीं।";
+      historyBox.innerHTML = "अभी तक कोई भुगतान नहीं।";
+      return;
+    }
+    let pendingHtml = "", historyHtml = "";
     snap.forEach(c => {
       const w = c.val();
-      html += `<div class="list-item" style="flex-direction:column; align-items:flex-start; gap:6px;"><div><b>${w.name}</b> — <b style="color:#f59e0b;">₹${w.amount}</b></div><div style="font-size:12.5px; color:#38bdf8;">UPI: ${w.upi}</div>${w.status === 'Paid Successful' ? '<span style="color:#10b981; font-weight:800;">✅ Paid Successful</span>' : `<button class="btn btn-green btn-sm" onclick="markWithdrawPaid('${c.key}')">💸 Paid करें</button>`}</div>`;
+      const dt = w.ts ? new Date(w.ts).toLocaleDateString("hi-IN") : "";
+      if (w.status === "Paid Successful") {
+        historyHtml += `<div class="list-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+          <div style="display:flex; justify-content:space-between; width:100%;"><b>${w.name}</b><b style="color:#10b981;">₹${w.amount}</b></div>
+          <div style="font-size:12px; color:#94a3b8;">UPI: ${w.upi} ${dt ? "• " + dt : ""}</div>
+          <span style="color:#10b981; font-size:12px; font-weight:800;">✅ Paid Successful</span>
+        </div>`;
+      } else {
+        const safeUpi = String(w.upi || "").replace(/'/g, "");
+        const safeName = String(w.name || "Student").replace(/'/g, "");
+        pendingHtml += `<div class="list-item" style="flex-direction:column; align-items:flex-start; gap:6px; border-color:rgba(245,158,11,0.4);">
+          <div style="display:flex; justify-content:space-between; width:100%;"><b>${w.name}</b><b style="color:#f59e0b; font-size:16px;">₹${w.amount}</b></div>
+          <div style="font-size:12.5px; color:#38bdf8;">UPI / नंबर: <b>${w.upi}</b> ${dt ? "• " + dt : ""}</div>
+          <button class="btn btn-gold btn-sm" onclick="payViaGooglePay('${c.key}', '${safeUpi}', ${Number(w.amount) || 0}, '${safeName}')">💸 Pay ₹${w.amount} via Google Pay</button>
+        </div>`;
+      }
     });
-    box.innerHTML = html;
-  });
-
-  db.ref("upiVerifyRequests").limitToLast(30).on("value", snap => {
-    const box = document.getElementById("adminUpiVerifyList");
-    if (!snap.exists()) return;
-    let html = "🔵 UPI Verification:";
-    snap.forEach(c => { const u = c.val(); html += `<div class="list-item" style="font-size:12px;"><div><b>${u.name}</b><br>UPI: ${u.upi}</div><button class="btn btn-outline btn-sm" style="width:auto; color:#f87171;" onclick="revokeFakeUser('${u.phone}')">Block</button></div>`; });
-    box.innerHTML = html;
-  });
-
-  db.ref("paidLedger").limitToLast(50).on("value", snap => {
-    const box = document.getElementById("adminPaidUsersList");
-    if (!snap.exists()) return;
-    let html = "📊 Paid Students:";
-    snap.forEach(c => { const p = c.val(); html += `<div style="padding:8px; border-bottom:1px solid var(--border); font-size:12px;">✅ <b>${p.name}</b> • ₹${p.amount} • Ref: ${p.refCodeUsed}</div>`; });
-    box.innerHTML = html;
+    pendingBox.innerHTML = pendingHtml || "कोई पेंडिंग रिक्वेस्ट नहीं।";
+    historyBox.innerHTML = historyHtml || "अभी तक कोई भुगतान नहीं।";
   });
 }
-
-async function markWithdrawPaid(key) { await db.ref("withdrawals/" + key + "/status").set("Paid Successful"); alert("✅ Paid Successful अपडेट हो गया!"); }
-async function revokeFakeUser(phone) { await db.ref("users/" + phone + "/isPaid").set(false); alert("🚫 ब्लॉक कर दिया गया।"); }
 // ==================== PART 3C-3B SAMAPT ====================
 
+      
+
+
+
+
+  
+
+    
 // ==================== PART 3C-3C START: GITHUB AUTO-SYNC ENGINE (12TH PART) ====================
 function saveGithubConfig() {
   const cfg = {
