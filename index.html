@@ -1,5 +1,4 @@
-
-<!-- ==================== PART 1 START: HEAD, SECURITY & CSS ==================== -->
+<!-- ==================== PART 1 START: HEAD & CSS ==================== -->
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -10,9 +9,8 @@
 <link href="https://googleapis.com" rel="stylesheet">
 <style>
 :root{--bg:#070b14;--card:#111827;--card2:#1a2336;--border:rgba(255,255,255,0.09);--primary:#3b82f6;--accent:#f59e0b;--success:#10b981;--danger:#ef4444;--text:#f8fafc;--muted:#94a3b8}
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 input,textarea,select{user-select:text;-webkit-user-select:text}
-@media print{html,body{display:none !important;}}
 body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;transition:0.2s}
 body.reading-mode{background:#f5efe0 !important;color:#1e293b !important}
 body.reading-mode .app-shell{background:#fbf7ed !important;color:#1e293b !important}
@@ -21,9 +19,6 @@ body.reading-mode .glass-card,body.reading-mode .list-item,body.reading-mode .su
 body.reading-mode .sub-name,body.reading-mode .note-point{color:#1e293b !important}
 body.reading-mode .note-point{background:#f7f1e1 !important}
 body.reading-mode .opt-btn{background:#fff !important;color:#1e293b !important;border-color:#cbd5e1 !important}
-body.blackout-active .app-shell,body.blackout-active .modal-bg{opacity:0 !important;visibility:hidden !important}
-#blackoutScreen{position:fixed;inset:0;background:#000000 !important;color:#ffffff;z-index:999999;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-#blackoutScreen.active{display:flex !important}
 #secWatermark{position:fixed;bottom:14px;right:14px;font-size:10px;color:rgba(255,255,255,0.16);pointer-events:none;z-index:90;letter-spacing:1px}
 .app-shell{width:100%;max-width:480px;min-height:100vh;background:linear-gradient(180deg,#0b1120 0%,#070b14 100%);position:relative;padding-bottom:80px;overflow-x:hidden}
 .topbar{position:sticky;top:0;z-index:50;background:rgba(11,17,32,0.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -76,13 +71,11 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 </head>
 <!-- ==================== PART 1 SAMAPT ==================== -->
   
+
+
+
 <!-- ==================== PART 2A START: USER SCREENS ==================== -->
 <body>
-<div id="blackoutScreen">
-  <div style="font-size:48px; margin-bottom:12px;">🚫</div>
-  <h3 style="font-size:18px; color:#f87171; margin-bottom:8px;">Screen Capture Blocked</h3>
-  <p style="font-size:13.5px; color:#cbd5e1; max-width:300px; line-height:1.5;">यह वेबसाइट स्क्रीनशॉट या स्क्रीन रिकॉर्डिंग की अनुमति नहीं देती है।</p>
-</div>
 <div id="secWatermark"></div>
 <div class="app-shell">
   <div class="topbar">
@@ -215,6 +208,23 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
     </div>
   </div>
 <!-- ==================== PART 2A SAMAPT ==================== -->
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   <!-- ==================== PART 2B-1 START: ADMIN PANEL ==================== -->
   <div id="scr-admin" class="screen">
     <div class="back-bar" onclick="showScreen('scr-dashboard')">⬅️ एडमिन पैनल बंद करें</div>
