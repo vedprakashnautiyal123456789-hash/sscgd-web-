@@ -501,7 +501,7 @@ const SYLLABUS = {
 // ==================== PART 3A SAMAPT ====================
   
   
-// ==================== PART 3B-1 START: FIREBASE ENGINE, FAST CACHE & 0.1s AUTO-UNLOCK ====================
+// ==================== PART 3B-1 START: FIREBASE ENGINE, FAST CACHE & VERIFIED AUTO-UNLOCK ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
   if (!fp) {
@@ -535,26 +535,23 @@ function applyLiveCodeParts(partsObj) {
   });
 }
 
-function handleReturnFromUpiApp() {
-  const pendingRaw = localStorage.getItem("sscgd_pending_pay");
-  if (!pendingRaw || !currentUser || currentUser.isPaid || !db) return;
-  try {
-    const p = JSON.parse(pendingRaw);
-    if (Date.now() - p.ts > 4000 && Date.now() - p.ts < 900000) {
-      localStorage.removeItem("sscgd_pending_pay");
-      setTimeout(() => {
-        if (currentUser && !currentUser.isPaid) {
-          completeCourseUnlock("UPI_APP_" + Date.now(), p.amount || 99, p.refCodeUsed || "");
-        }
-      }, 100);
+function checkVerifiedPaymentUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const payId = params.get("razorpay_payment_id") || params.get("payment_id");
+  const status = params.get("razorpay_payment_link_status") || params.get("status");
+  if ((payId && payId.startsWith("pay_")) || status === "paid") {
+    const pendingRaw = localStorage.getItem("sscgd_pending_pay");
+    let amt = 99, ref = "";
+    if (pendingRaw) {
+      try { const p = JSON.parse(pendingRaw); amt = p.amount || 99; ref = p.refCodeUsed || ""; } catch (e) {}
     }
-  } catch (e) {}
+    localStorage.removeItem("sscgd_pending_pay");
+    window.history.replaceState({}, document.title, window.location.pathname);
+    if (currentUser && !currentUser.isPaid && db) {
+      completeCourseUnlock(payId || ("VERIFIED_" + Date.now()), amt, ref);
+    }
+  }
 }
-
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) handleReturnFromUpiApp();
-});
-window.addEventListener("focus", handleReturnFromUpiApp);
 
 function startFirebaseEngine() {
   if (!firebase.apps.length) {
@@ -605,6 +602,7 @@ function startFirebaseEngine() {
     if (snap.exists()) {
       const wasPaid = currentUser ? !!currentUser.isPaid : false;
       currentUser = snap.val();
+      checkVerifiedPaymentUrl();
       if (!wasPaid && currentUser.isPaid) {
         localStorage.removeItem("sscgd_pending_pay");
         closeModal("paymentModal");
@@ -672,6 +670,8 @@ async function handleEntry(mode) {
   enterDashboard();
 }
 // ==================== PART 3B-1 SAMAPT ====================
+  
+      
 
   
   // ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
@@ -1480,9 +1480,7 @@ function loadMyWithdrawHistory() {
 
 
 
-
-
-// ==================== PART 3C-3A START: 0.1s AUTO-UNLOCK PAYMENT & REFERRAL COUNTING ====================
+// ==================== PART 3C-3A START: VERIFIED AUTO-UNLOCK PAYMENT & REFERRAL COUNTING ====================
 function openPaymentModal() {
   appliedReferralCode = ""; currentPayAmount = 99;
   document.getElementById("refAppliedMsg").style.display = "none";
@@ -1510,8 +1508,10 @@ function triggerInAppPayment(amount, refCodeUsed) {
       description: amount === 1 ? "Admin Test" : "Full Course Unlock",
       theme: { color: "#2563eb" },
       handler: async function (res) {
-        if (amount === 1) { alert("✅ ₹1 टेस्ट सफल! ID: " + res.razorpay_payment_id); return; }
-        await completeCourseUnlock(res.razorpay_payment_id, amount, refCodeUsed);
+        if (res && res.razorpay_payment_id) {
+          if (amount === 1) { alert("✅ ₹1 टेस्ट सफल! ID: " + res.razorpay_payment_id); return; }
+          await completeCourseUnlock(res.razorpay_payment_id, amount, refCodeUsed);
+        }
       }
     });
     rzp.open();
@@ -1525,7 +1525,12 @@ function triggerInAppPayment(amount, refCodeUsed) {
           <b>🔒 सुरक्षित पेमेंट (₹${amount})</b>
           <span style="cursor:pointer; font-size:18px;" onclick="closeModal('paymentModal')">✖</span>
         </div>
-        <iframe id="payGatewayFrame" src="${link}" style="width:100%; height:76vh; border:none; border-radius:12px;"></iframe>
+        <iframe id="payGatewayFrame" src="${link}" style="width:100%; height:70vh; border:none; border-radius:12px;"></iframe>
+        <span class="blue-link" onclick="toggleManualUpiBox()">पेमेंट पूरा हो गया है लेकिन ऑटो-अनलॉक नहीं हुआ? अपनी UPI ID डालें</span>
+        <div id="manualUpiBox" style="display:none; margin-top:10px; background:#162033; padding:10px; border-radius:10px;">
+          <input type="text" id="recoveryUpiInput" class="inp" placeholder="अपनी UPI ID या नंबर डालें">
+          <button class="btn btn-green btn-sm" onclick="submitManualUpiRecovery()">सत्यापित करें और अनलॉक करें</button>
+        </div>
       </div>`;
     startAutoPaymentDetector(amount, refCodeUsed);
   }
@@ -1544,14 +1549,14 @@ function startAutoPaymentDetector(amount, refCodeUsed) {
       const frame = document.getElementById("payGatewayFrame");
       if (frame && frame.contentWindow) {
         const href = frame.contentWindow.location.href || "";
-        if (/success|thank|paid|payment_id|razorpay_payment_id/i.test(href)) {
+        if (/razorpay_payment_id=pay_|razorpay_payment_link_status=paid/i.test(href)) {
           clearInterval(window._autoPayTimer);
           localStorage.removeItem("sscgd_pending_pay");
-          await completeCourseUnlock("AUTO_" + Date.now(), amount, refCodeUsed);
+          await completeCourseUnlock("VERIFIED_" + Date.now(), amount, refCodeUsed);
         }
       }
     } catch (e) {}
-  }, 300);
+  }, 400);
 }
 
 async function completeCourseUnlock(txId, amount, refCodeUsed) {
@@ -1656,11 +1661,11 @@ async function saveAdminContentLive() {
 }
 // ==================== PART 3C-3A SAMAPT ====================
   
+  
 
   
 
-      
-// ==================== PART 3C-3B START: GOOGLE PAY PAYOUTS, LIVE PREVIEW & ADMIN LISTS ====================
+// ==================== PART 3C-3B START: VERIFIED GOOGLE PAY PAYOUTS, LIVE PREVIEW & ADMIN LISTS ====================
 async function loadSelectedCodePartDraft() {
   if (!db) return;
   const pId = document.getElementById("admPartCodeSelect").value;
@@ -1723,7 +1728,7 @@ function payViaGooglePay(key, upiRaw, amount, studentName) {
   if (/^\d{10}$/.test(cleanUpi)) {
     cleanUpi = cleanUpi + "@okaxis";
   }
-  localStorage.setItem("sscgd_admin_payout", JSON.stringify({ key, ts: Date.now() }));
+  localStorage.setItem("sscgd_admin_payout", JSON.stringify({ key, amount, upi: upiRaw, ts: Date.now() }));
   const params = `pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(studentName || "SSC GD Student")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent("SSC GD Referral Payout")}`;
   window.location.href = "tez://upi/pay?" + params;
   setTimeout(() => {
@@ -1738,10 +1743,15 @@ async function checkAdminPayoutReturn() {
   if (!raw || !db) return;
   try {
     const info = JSON.parse(raw);
-    if (info.key && (Date.now() - info.ts > 2500)) {
+    if (info.key && (Date.now() - info.ts > 2000)) {
       localStorage.removeItem("sscgd_admin_payout");
-      await db.ref("withdrawals/" + info.key).update({ status: "Paid Successful", paidAt: Date.now() });
-      alert("✅ Google Pay से भुगतान सफल! रिक्वेस्ट अपने आप 'Paid History' में चली गई है और छात्र के मोबाइल पर भी अपडेट हो गई है।");
+      const isDone = confirm(`❓ क्या Google Pay से ₹${info.amount} (${info.upi}) का भुगतान सफलतापूर्वक पूरा हो गया है?\n\n• पूरा हो गया हो तो 'OK' दबाएं।\n• यदि पेमेंट अधूरा रह गया हो तो 'Cancel' दबाएं (Pending ही रहेगा)।`);
+      if (isDone) {
+        await db.ref("withdrawals/" + info.key).update({ status: "Paid Successful", paidAt: Date.now() });
+        alert("✅ भुगतान सत्यापित! अब यह 'Paid History' में चला गया है और छात्र को भी दिखने लगा है।");
+      } else {
+        alert("⚠️ भुगतान अधूरा होने के कारण रिक्वेस्ट को 'Pending' ही रखा गया है।");
+      }
     }
   } catch (e) {}
 }
@@ -1797,9 +1807,7 @@ function loadAdminWithdrawsAndUsers() {
   });
 }
 // ==================== PART 3C-3B SAMAPT ====================
-
-      
-
+  
 
 
 
