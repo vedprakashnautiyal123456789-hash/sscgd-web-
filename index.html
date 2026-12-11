@@ -500,8 +500,10 @@ const SYLLABUS = {
 };
 // ==================== PART 3A SAMAPT ====================
   
+
+
   
-// ==================== PART 3B-1 START: FIREBASE ENGINE, FAST CACHE & VERIFIED AUTO-UNLOCK ====================
+      // ==================== PART 3B-1 START: INSTANT 0s DASHBOARD & FIREBASE ENGINE ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
   if (!fp) {
@@ -521,6 +523,27 @@ let appliedReferralCode = "";
 let currentPayAmount = 99;
 window._allContentCache = null;
 
+function saveUserLocal(u) {
+  if (!u) return;
+  try { localStorage.setItem("sscgd_saved_user_v2", JSON.stringify(u)); } catch (e) {}
+}
+
+(function instantBootFromMemory() {
+  try {
+    const raw = localStorage.getItem("sscgd_saved_user_v2");
+    if (raw) {
+      currentUser = JSON.parse(raw);
+      const wScr = document.getElementById("scr-welcome");
+      const dScr = document.getElementById("scr-dashboard");
+      if (wScr) wScr.classList.remove("active");
+      if (dScr) dScr.classList.add("active");
+      setTimeout(() => {
+        if (typeof enterDashboard === "function") enterDashboard();
+      }, 0);
+    }
+  } catch (e) {}
+})();
+
 function applyLiveCodeParts(partsObj) {
   if (!partsObj) return;
   if (partsObj.part1 && partsObj.part1.isLive && partsObj.part1.code) {
@@ -536,19 +559,16 @@ function applyLiveCodeParts(partsObj) {
 }
 
 function checkVerifiedPaymentUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const payId = params.get("razorpay_payment_id") || params.get("payment_id");
-  const status = params.get("razorpay_payment_link_status") || params.get("status");
-  if ((payId && payId.startsWith("pay_")) || status === "paid") {
-    const pendingRaw = localStorage.getItem("sscgd_pending_pay");
+  const fullUrl = window.location.href;
+  const pendingRaw = localStorage.getItem("sscgd_pending_pay");
+  const hasRazorpayReturn = /razorpay_payment_id=|razorpay_payment_link_status=paid|razorpay_signature=/i.test(fullUrl);
+  if (hasRazorpayReturn && pendingRaw) {
     let amt = 99, ref = "";
-    if (pendingRaw) {
-      try { const p = JSON.parse(pendingRaw); amt = p.amount || 99; ref = p.refCodeUsed || ""; } catch (e) {}
-    }
+    try { const p = JSON.parse(pendingRaw); amt = p.amount || 99; ref = p.refCodeUsed || ""; } catch (e) {}
     localStorage.removeItem("sscgd_pending_pay");
     window.history.replaceState({}, document.title, window.location.pathname);
     if (currentUser && !currentUser.isPaid && db) {
-      completeCourseUnlock(payId || ("VERIFIED_" + Date.now()), amt, ref);
+      completeCourseUnlock("RZP_AUTO_" + Date.now(), amt, ref);
     }
   }
 }
@@ -602,6 +622,7 @@ function startFirebaseEngine() {
     if (snap.exists()) {
       const wasPaid = currentUser ? !!currentUser.isPaid : false;
       currentUser = snap.val();
+      saveUserLocal(currentUser);
       checkVerifiedPaymentUrl();
       if (!wasPaid && currentUser.isPaid) {
         localStorage.removeItem("sscgd_pending_pay");
@@ -650,27 +671,40 @@ window.onload = () => {
     const rb = document.getElementById("readingModeBtn");
     if (rb) rb.textContent = "📖 Reading: ON";
   }
+  if (currentUser) enterDashboard();
 };
 
-async function handleEntry(mode) {
-  if (!db) {
-    currentUser = { name: "SSC GD Aspirant", phone: DEVICE_ID, deviceId: DEVICE_ID, trialStart: Date.now(), isPaid: false, refCode: "GD" + Math.floor(1000 + Math.random() * 9000), referrals: 0, earnings: 0 };
-    enterDashboard();
-    return;
-  }
-  const snap = await db.ref("users/" + DEVICE_ID).once("value");
-  if (snap.exists()) {
-    currentUser = snap.val();
-  } else {
+function handleEntry(mode) {
+  if (!currentUser) {
     const refCode = "GD" + Math.floor(1000 + Math.random() * 9000);
-    currentUser = { name: "SSC GD Aspirant", phone: DEVICE_ID, deviceId: DEVICE_ID, trialStart: Date.now(), isPaid: false, refCode, referrals: 0, earnings: 0 };
-    await db.ref("users/" + DEVICE_ID).set(currentUser);
-    await db.ref("refCodes/" + refCode).set(DEVICE_ID);
+    currentUser = {
+      name: "SSC GD Aspirant",
+      phone: DEVICE_ID,
+      deviceId: DEVICE_ID,
+      trialStart: Date.now(),
+      isPaid: false,
+      refCode,
+      referrals: 0,
+      earnings: 0
+    };
   }
+  saveUserLocal(currentUser);
   enterDashboard();
+
+  if (db) {
+    db.ref("users/" + DEVICE_ID).once("value").then(snap => {
+      if (snap.exists()) {
+        currentUser = snap.val();
+        saveUserLocal(currentUser);
+        refreshTopStatusBadge();
+      } else {
+        db.ref("users/" + DEVICE_ID).set(currentUser);
+        db.ref("refCodes/" + currentUser.refCode).set(DEVICE_ID);
+      }
+    }).catch(() => {});
+  }
 }
 // ==================== PART 3B-1 SAMAPT ====================
-  
       
 
 
