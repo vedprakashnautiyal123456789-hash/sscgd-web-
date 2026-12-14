@@ -218,13 +218,13 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
   
 
 
-
 <!-- ==================== PART 2B-1 START: ADMIN PANEL ==================== -->
   <div id="scr-admin" class="screen">
     <div class="back-bar" onclick="showScreen('scr-dashboard')">⬅️ एडमिन पैनल बंद करें</div>
     <h2 style="font-size:19px; font-weight:800; color:#f59e0b; margin-bottom:12px;">🛡️ Master Admin Control Panel</h2>
     <div class="tabs">
       <div class="tab active" onclick="switchAdminTab('content', this)">📚 Content</div>
+      <div class="tab" onclick="switchAdminTab('visitors', this)">📊 Visitors</div>
       <div class="tab" onclick="switchAdminTab('codeparts', this)">🛠️ Code Parts (12)</div>
       <div class="tab" onclick="switchAdminTab('payments', this)">💳 Payments & Limit</div>
       <div class="tab" onclick="switchAdminTab('github', this)">🐙 GitHub Sync</div>
@@ -259,17 +259,43 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
       </div>
     </div>
 
-    <div id="adm-codeparts" class="adm-pane" style="display:none;">
+    <div id="adm-visitors" class="adm-pane" style="display:none;">
+      <div class="sub-grid">
+        <div class="glass-card" style="text-align:center; margin:0; border-color:#38bdf8;">
+          <div style="font-size:12px; color:var(--muted);">👀 कुल विज़िटर्स (Unique)</div>
+          <div id="statTotalVisitors" style="font-size:28px; font-weight:800; color:#38bdf8; margin-top:4px;">0</div>
+        </div>
+        <div class="glass-card" style="text-align:center; margin:0; border-color:#10b981;">
+          <div style="font-size:12px; color:var(--muted);">👑 कुल Paid स्टूडेंट्स</div>
+          <div id="statTotalPaid" style="font-size:28px; font-weight:800; color:#10b981; margin-top:4px;">0</div>
+        </div>
+      </div>
+      <div class="sub-grid" style="margin-top:10px;">
+        <div class="glass-card" style="text-align:center; margin:0;">
+          <div style="font-size:12px; color:var(--muted);">⏳ Free Trial स्टूडेंट्स</div>
+          <div id="statFreeTrial" style="font-size:22px; font-weight:800; color:#f59e0b; margin-top:4px;">0</div>
+        </div>
+        <div class="glass-card" style="text-align:center; margin:0;">
+          <div style="font-size:12px; color:var(--muted);">📈 पेमेंट कन्वर्जन</div>
+          <div id="statConvRate" style="font-size:22px; font-weight:800; color:#a855f7; margin-top:4px;">0%</div>
+        </div>
+      </div>
+      <div class="glass-card" style="margin-top:12px;">
+        <h4 style="margin-bottom:10px; color:#38bdf8;">🕒 हाल ही में वेबसाइट देखने वाले छात्र (Live Log)</h4>
+        <div id="adminVisitorLogsList">लोड हो रहा है...</div>
+      </div>
+  </div>
+      <div id="adm-codeparts" class="adm-pane" style="display:none;">
       <div class="glass-card">
         <p style="font-size:12px; color:#fde68a; margin-bottom:10px;">📌 सभी 12 मेन पार्ट्स की पूरी सूची — किसी भी पार्ट का नया कोड बदलें, पहले खुद <b>Preview</b> देखें, और जब तक <b>LIVE ON</b> न करें तब तक छात्रों को पुराना सिस्टम ही दिखेगा।</p>
         <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">मेन पार्ट चुनें (सभी 12 पार्ट्स):</div>
         <select id="admPartCodeSelect" class="inp" onchange="loadSelectedCodePartDraft()">
           <option value="part1">1. Part 1: Head, Reading Mode & CSS</option>
           <option value="part2a">2. Part 2A: User Screens</option>
-          <option value="part2b_1">3. Part 2B-1: Admin Panel (12 Parts + GitHub)</option>
+          <option value="part2b_1">3. Part 2B-1: Admin Panel (Visitors + 12 Parts)</option>
           <option value="part2b_2">4. Part 2B-2: Modals (Settings, Report, Pay)</option>
           <option value="part3a">5. Part 3A: Firebase & Syllabus</option>
-          <option value="part3b_1">6. Part 3B-1: Fast Engine & 0.1s Auto-Unlock</option>
+          <option value="part3b_1">6. Part 3B-1: Fast Engine & Visitor Tracker</option>
           <option value="part3b_2">7. Part 3B-2: Chapters, PYQ Sets & Handwritten</option>
           <option value="part3c_1">8. Part 3C-1: Error Report & Red/Green Quiz</option>
           <option value="part3c_2">9. Part 3C-2: 6-Button CBT Daily Test & AI Report</option>
@@ -339,8 +365,6 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 </div>
 <!-- ==================== PART 2B-1 SAMAPT ==================== -->
   
-
-
 
 
 
@@ -501,9 +525,7 @@ const SYLLABUS = {
 // ==================== PART 3A SAMAPT ====================
   
 
-
-  
-      // ==================== PART 3B-1 START: INSTANT 0s DASHBOARD & FIREBASE ENGINE ====================
+// ==================== PART 3B-1 START: INSTANT 0s DASHBOARD, VISITOR TRACKER & FIREBASE ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
   if (!fp) {
@@ -543,6 +565,16 @@ function saveUserLocal(u) {
     }
   } catch (e) {}
 })();
+
+function recordSiteVisitor() {
+  if (!db) return;
+  db.ref("siteVisitors/" + DEVICE_ID).update({
+    deviceId: DEVICE_ID,
+    lastVisit: Date.now(),
+    isPaid: !!(currentUser && currentUser.isPaid)
+  }).catch(() => {});
+  db.ref("siteVisitors/" + DEVICE_ID + "/visits").transaction(c => (Number(c) || 0) + 1);
+}
 
 function applyLiveCodeParts(partsObj) {
   if (!partsObj) return;
@@ -588,6 +620,7 @@ function startFirebaseEngine() {
   db = firebase.database();
 
   db.ref("codeParts/part2a").remove().catch(() => {});
+  recordSiteVisitor();
 
   db.ref("content").on("value", snap => {
     window._allContentCache = snap.exists() ? snap.val() : {};
@@ -623,6 +656,7 @@ function startFirebaseEngine() {
       const wasPaid = currentUser ? !!currentUser.isPaid : false;
       currentUser = snap.val();
       saveUserLocal(currentUser);
+      db.ref("siteVisitors/" + DEVICE_ID + "/isPaid").set(!!currentUser.isPaid).catch(() => {});
       checkVerifiedPaymentUrl();
       if (!wasPaid && currentUser.isPaid) {
         localStorage.removeItem("sscgd_pending_pay");
@@ -705,7 +739,7 @@ function handleEntry(mode) {
   }
 }
 // ==================== PART 3B-1 SAMAPT ====================
-      
+  
 
 
     
@@ -1740,10 +1774,7 @@ async function saveAdminContentLive() {
 // ==================== PART 3C-3A SAMAPT ====================
 
   
-
-  
-
-// ==================== PART 3C-3B START: VERIFIED GOOGLE PAY PAYOUTS, LIVE PREVIEW & ADMIN LISTS ====================
+// ==================== PART 3C-3B START: VISITORS STATS, GOOGLE PAY & ADMIN LISTS ====================
 async function loadSelectedCodePartDraft() {
   if (!db) return;
   const pId = document.getElementById("admPartCodeSelect").value;
@@ -1837,6 +1868,42 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 window.addEventListener("focus", checkAdminPayoutReturn);
 
 function loadAdminWithdrawsAndUsers() {
+  db.ref("siteVisitors").on("value", snap => {
+    let totalVis = 0, paidVis = 0, logs = [];
+    if (snap.exists()) {
+      snap.forEach(c => {
+        const v = c.val();
+        totalVis++;
+        if (v.isPaid) paidVis++;
+        logs.push(v);
+      });
+    }
+    const freeVis = Math.max(0, totalVis - paidVis);
+    const rate = totalVis > 0 ? Math.round((paidVis / totalVis) * 100) : 0;
+    const elTot = document.getElementById("statTotalVisitors");
+    const elPaid = document.getElementById("statTotalPaid");
+    const elFree = document.getElementById("statFreeTrial");
+    const elConv = document.getElementById("statConvRate");
+    const logBox = document.getElementById("adminVisitorLogsList");
+    if (elTot) elTot.textContent = totalVis;
+    if (elPaid) elPaid.textContent = paidVis;
+    if (elFree) elFree.textContent = freeVis;
+    if (elConv) elConv.textContent = rate + "%";
+    if (logBox) {
+      logs.sort((a, b) => (b.lastVisit || 0) - (a.lastVisit || 0));
+      logBox.innerHTML = logs.slice(0, 40).map(v => {
+        const tStr = v.lastVisit ? new Date(v.lastVisit).toLocaleString("hi-IN") : "";
+        return `<div class="list-item" style="padding:10px 12px;">
+          <div>
+            <div style="font-size:12.5px; font-weight:700;">📱 ${String(v.deviceId || "").slice(0, 14)} • <span style="color:#94a3b8;">${v.visits || 1} बार देखा</span></div>
+            <div style="font-size:11px; color:var(--muted);">${tStr}</div>
+          </div>
+          <span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:8px; background:${v.isPaid ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)'}; color:${v.isPaid ? '#34d399' : '#fbbf24'};">${v.isPaid ? '👑 PAID' : '⏳ TRIAL'}</span>
+        </div>`;
+      }).join("") || "अभी तक कोई विज़िटर नहीं।";
+    }
+  });
+
   db.ref("errorReports").on("value", snap => {
     const box = document.getElementById("adminErrorList");
     if (!snap.exists()) { box.innerHTML = "कोई ग़लती रिपोर्ट नहीं।"; return; }
@@ -1885,7 +1952,7 @@ function loadAdminWithdrawsAndUsers() {
   });
 }
 // ==================== PART 3C-3B SAMAPT ====================
-  
+                                                                                     
 
 
 
