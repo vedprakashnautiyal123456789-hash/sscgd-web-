@@ -525,6 +525,7 @@ const SYLLABUS = {
 };
 // ==================== PART 3A SAMAPT ====================
 
+
 // ==================== PART 3B-1 START: HOME SCREEN INSTALL FLOW, VISITOR TRACKER & FIREBASE ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
@@ -666,7 +667,8 @@ function startFirebaseEngine() {
     }
   });
   }
-  (function loadSdkOrdered() {
+  
+(function loadSdkOrdered() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
@@ -748,6 +750,18 @@ window.addEventListener("appinstalled", () => {
 });
 
 async function directDownloadWebApp() {
+  const ua = navigator.userAgent || "";
+  const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Telegram|wv\)/i.test(ua);
+  if (isInAppBrowser && /Android/i.test(ua)) {
+    const cleanUrl = window.location.href.replace(/^https?:\/\//i, "");
+    window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+    return;
+  }
+
+  if (!deferredInstallPrompt) {
+    await new Promise(r => setTimeout(r, 1500));
+  }
+
   if (deferredInstallPrompt) {
     deferredInstallPrompt.prompt();
     const choice = await deferredInstallPrompt.userChoice;
@@ -756,10 +770,9 @@ async function directDownloadWebApp() {
       alert("🎉 आपकी वेबसाइट Home Screen पर जोड़ दी गई है! आगे की पढ़ाई आप अपनी Home Screen से कर सकते हैं।");
     }
     deferredInstallPrompt = null;
-  } else {
-    localStorage.setItem("sscgd_home_saved_v1", "1");
-    alert("🎉 आपकी वेबसाइट तैयार है!\n\nहोम स्क्रीन पर आइकन जोड़ने के लिए ऊपर 3 बिंदुओं (⋮) ➔ 'Add to Home screen' दबाएं — आगे की पढ़ाई आप अपनी Home Screen से कर सकते हैं।");
   }
+
+  localStorage.setItem("sscgd_home_saved_v1", "1");
   const dlScr = document.getElementById("scr-download");
   if (dlScr) dlScr.classList.remove("active");
   handleEntry("auto");
@@ -782,6 +795,7 @@ window.onload = async () => {
   }
 };
 // ==================== PART 3B-1 SAMAPT ====================
+        
   
     
 
