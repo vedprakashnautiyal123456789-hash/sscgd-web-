@@ -1,84 +1,139 @@
 
-<!-- ==================== PART 1 START: HEAD & CSS ==================== -->
-<!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#090d16">
-<title>SSC GD Smart Prep Pro</title>
-<link rel="manifest" href="./manifest.json">
-<link href="https://googleapis.com" rel="stylesheet">
-<style>
-:root{--bg:#070b14;--card:#111827;--card2:#1a2336;--border:rgba(255,255,255,0.09);--primary:#3b82f6;--accent:#f59e0b;--success:#10b981;--danger:#ef4444;--text:#f8fafc;--muted:#94a3b8}
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-input,textarea,select{user-select:text;-webkit-user-select:text}
-body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;transition:0.2s}
-body.reading-mode{background:#f5efe0 !important;color:#1e293b !important}
-body.reading-mode .app-shell{background:#fbf7ed !important;color:#1e293b !important}
-body.reading-mode .topbar{background:rgba(251,247,237,0.95) !important;border-bottom:1px solid #d6cbb5 !important}
-body.reading-mode .glass-card,body.reading-mode .list-item,body.reading-mode .sub-card,body.reading-mode .note-branch{background:#fffdf7 !important;border:1px solid #e2d8c3 !important;color:#1e293b !important}
-body.reading-mode .sub-name,body.reading-mode .note-point{color:#1e293b !important}
-body.reading-mode .note-point{background:#f7f1e1 !important}
-body.reading-mode .opt-btn{background:#fff !important;color:#1e293b !important;border-color:#cbd5e1 !important}
-#secWatermark{position:fixed;bottom:14px;right:14px;font-size:10px;color:rgba(255,255,255,0.16);pointer-events:none;z-index:90;letter-spacing:1px}
-.app-shell{width:100%;max-width:480px;min-height:100vh;background:linear-gradient(180deg,#0b1120 0%,#070b14 100%);position:relative;padding-bottom:80px;overflow-x:hidden}
-.topbar{position:sticky;top:0;z-index:50;background:rgba(11,17,32,0.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.brand-title{font-size:19px;font-weight:800;background:linear-gradient(90deg,#38bdf8,#818cf8,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;cursor:pointer;white-space:nowrap}
-.read-toggle-btn{font-size:11px;font-weight:700;padding:5px 9px;border-radius:16px;background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);cursor:pointer;white-space:nowrap}
-.status-pill{font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:20px;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);white-space:nowrap}
-.status-pill.expired{background:rgba(239,68,68,0.15);color:#f87171;border-color:rgba(239,68,68,0.3)}
-.screen{display:none;padding:16px}
-.screen.active{display:block}
-.glass-card{background:linear-gradient(145deg,rgba(26,35,54,0.85),rgba(17,24,39,0.95));border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px}
-.btn{width:100%;padding:14px 18px;border-radius:14px;border:none;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff}
-.btn:active{transform:scale(0.97)}
-.btn-primary{background:linear-gradient(135deg,#2563eb,#4f46e5)}
-.btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:#090d16}
-.btn-green{background:linear-gradient(135deg,#059669,#10b981)}
-.btn-red{background:linear-gradient(135deg,#dc2626,#b91c1c)}
-.btn-outline{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text)}
-.btn-sm{padding:9px 12px;font-size:13px;border-radius:10px}
-.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.sub-card{background:linear-gradient(145deg,#162033,#0f172a);border:1px solid var(--border);border-radius:18px;padding:18px 14px;text-align:center;cursor:pointer}
-.sub-icon{font-size:32px;margin-bottom:8px;display:block}
-.sub-name{font-size:15px;font-weight:700;color:#f1f5f9}
-.sub-sub{font-size:11px;color:var(--muted);margin-top:3px}
-.list-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-.back-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;cursor:pointer;color:#38bdf8;font-weight:700;font-size:14px}
-.inp{width:100%;background:#090e1a;border:1px solid #26324b;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;margin-bottom:10px;outline:none}
-textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
-.note-branch{background:#111827;border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
-.note-point{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;margin-bottom:10px;font-size:14px;line-height:1.65;border-left:3px solid #38bdf8}
-.pyq-tag{background:linear-gradient(90deg,#ef4444,#f97316);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:4px;display:inline-block}
-.trick-box{background:rgba(245,158,11,0.12);border:1px dashed #f59e0b;padding:12px;border-radius:12px;font-size:13.5px;line-height:1.6;color:#fde68a;margin-top:10px}
-.qna-card{background:#ffffff;color:#1e293b;border-radius:14px;padding:16px;margin-bottom:14px;border-left:5px solid #2563eb;box-shadow:0 4px 14px rgba(0,0,0,0.25)}
-.qna-shift-info{float:right;font-size:11px;font-weight:700;background:#e0f2fe;color:#0369a1;padding:3px 8px;border-radius:6px;margin-bottom:6px}
-.qna-options{list-style:none;margin:10px 0;padding:0;font-size:14px;color:#334155}
-.qna-options li{padding:5px 8px;margin-bottom:4px;background:#f8fafc;border-radius:6px;border:1px solid #e2e8f0}
-.lined-paper{margin-top:12px;background-color:#fffef5;background-image:linear-gradient(#cbd5e1 1px, transparent 1px);background-size:100% 34px;border-left:4px solid #ef4444;box-shadow:inset 28px 0 0 rgba(239,68,68,0.08);padding:12px 12px 12px 36px;border-radius:10px;overflow-x:auto}
-.handwritten-text{font-family:'Kalam',cursive,sans-serif;font-size:17px;font-weight:700;color:#1e3a8a;line-height:34px;display:block}
-.handwritten-text .math-step{display:block;padding-left:14px;border-bottom:1px dashed rgba(59,130,246,0.2)}
-.formula-card{background:#ffffff;color:#1e293b;border-radius:14px;padding:16px;margin-bottom:12px;border-left:5px solid #f59e0b}
-.formula-body{margin-top:10px;color:#1e293b;line-height:1.65;background:#fffbeb;border:1px solid #fde68a;padding:12px;border-radius:8px;font-size:14.5px}
-.opt-btn{width:100%;text-align:left;background:#131c2e;border:1.5px solid #28354f;color:#f1f5f9;padding:13px 14px;border-radius:12px;margin-bottom:9px;font-size:14px;cursor:pointer;transition:0.15s}
-.opt-btn.opt-correct{border-color:#10b981 !important;background:rgba(16,185,129,0.22) !important;color:#a7f3d0 !important;font-weight:700}
-.opt-btn.opt-wrong{border-color:#ef4444 !important;background:rgba(239,68,68,0.22) !important;color:#fecaca !important;font-weight:700}
-.err-live-card{background:rgba(239,68,68,0.09);border:1px solid rgba(239,68,68,0.35);border-radius:12px;padding:11px 13px;margin-bottom:8px;font-size:12.5px;line-height:1.5;color:#fecaca}
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
-.modal-bg.active{display:flex}
-.modal-box{width:100%;max-width:440px;background:#0f172a;border:1px solid #334155;border-radius:20px;padding:20px;max-height:90vh;overflow-y:auto}
-.blue-link{color:#38bdf8;text-decoration:underline;font-size:13px;cursor:pointer;display:block;text-align:center;margin-top:12px;font-weight:600}
-.chat-box{height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px}
-.chat-msg{background:#162033;border:1px solid var(--border);padding:10px 13px;border-radius:14px;max-width:85%;font-size:13.5px}
-.chat-msg.me{align-self:flex-end;background:#1e3a8a;border-color:#3b82f6}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
-.tab{padding:8px 12px;border-radius:10px;background:#162033;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid var(--border)}
-.tab.active{background:#2563eb;border-color:#3b82f6}
-</style>
-</head>
-<!-- ==================== PART 1 SAMAPT ==================== -->
-  
+  <!-- ==================== PART 2A START: USER SCREENS ==================== -->
+<body>
+<div id="secWatermark"></div>
+<div class="app-shell">
+  <div class="topbar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div class="brand-title" id="secretAdminTrigger">SSC GD</div>
+      <button id="readingModeBtn" class="read-toggle-btn" onclick="toggleReadingMode()">📖 Reading: OFF</button>
+    </div>
+    <div id="trialBadge" class="status-pill">Ready</div>
+  </div>
+
+  <div id="scr-welcome" class="screen active">
+    <div class="glass-card" style="text-align:center; padding:30px 18px; margin-top:16px;">
+      <div style="font-size:52px; margin-bottom:10px;">🎖️</div>
+      <h2 style="font-size:23px; font-weight:800; color:#38bdf8; margin-bottom:8px;">SSC GD Student Welcome!</h2>
+      <p style="font-size:14px; color:var(--muted); line-height:1.65; margin-bottom:22px;">
+        15,000+ Topic-Wise PYQ, Smart Notes, Handwritten Solutions, Tricks और Daily CBT Test के साथ अपनी वर्दी पक्की करें!
+      </p>
+      <button class="btn btn-gold" onclick="handleEntry('trial')" style="margin-bottom:12px;">🚀 Start 3-Day Free Trial</button>
+      <button class="btn btn-primary" onclick="handleEntry('continue')">➡️ Continue</button>
+    </div>
+  </div>
+
+  <div id="scr-dashboard" class="screen">
+    <div class="glass-card" style="padding:14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div>
+        <div style="font-size:12px; color:var(--muted);">जय हिन्द, फौजी! 🇮🇳</div>
+        <div id="dashUserName" style="font-size:16px; font-weight:800;">SSC GD Aspirant</div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="unlockTopBtn" class="btn btn-gold btn-sm" style="width:auto;" onclick="openPaymentModal()">👑 Unlock</button>
+        <button class="btn btn-outline btn-sm" style="width:auto;" onclick="openUserSettingsModal()">⚙️ Settings</button>
+      </div>
+    </div>
+
+    <div class="sub-grid">
+      <div class="sub-card" onclick="openSubject('gk')"><span class="sub-icon">🌍</span><div class="sub-name">GK / GS</div><div class="sub-sub">11 भाग • 67 अध्याय</div></div>
+      <div class="sub-card" onclick="openSubject('hindi')"><span class="sub-icon">📖</span><div class="sub-name">Hindi</div><div class="sub-sub">4 भाग • 37 अध्याय</div></div>
+      <div class="sub-card" onclick="openSubject('reasoning')"><span class="sub-icon">🧠</span><div class="sub-name">Reasoning</div><div class="sub-sub">4 भाग • 37 अध्याय</div></div>
+      <div class="sub-card" onclick="openSubject('maths')"><span class="sub-icon">📐</span><div class="sub-name">Mathematics</div><div class="sub-sub">4 भाग • 30 अध्याय</div></div>
+    </div>
+
+    <div class="glass-card" style="background:linear-gradient(135deg,#1e1b4b,#312e81); border-color:#6366f1; cursor:pointer;" onclick="openCbtHome()">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <span style="background:#f59e0b; color:#000; font-size:10px; font-weight:800; padding:3px 8px; border-radius:6px;">6 SMART TOOLS</span>
+          <h3 style="font-size:18px; font-weight:800; margin-top:6px;">🎯 CBT Daily Test</h3>
+          <p style="font-size:12px; color:#c7d2fe; margin-top:3px;">विषयवार 20-20 प्रश्न, Full Mock Paper व Weak Topic जाँच</p>
+        </div>
+        <span style="font-size:34px;">📝</span>
+      </div>
+    </div>
+
+    <div class="sub-grid" style="margin-top:10px;">
+      <div class="sub-card" style="background:linear-gradient(145deg,#064e3b,#022c22); border-color:#10b981;" onclick="openLiveChat()">
+        <span class="sub-icon">💬</span><div class="sub-name">Live Discussion</div><div class="sub-sub">3-Day Auto Clean</div>
+      </div>
+      <div class="sub-card" style="background:linear-gradient(145deg,#451a03,#270e02); border-color:#f59e0b;" onclick="openReferPage()">
+        <span class="sub-icon">🎁</span><div class="sub-name">Refer & Earn</div><div class="sub-sub">₹20 / रेफरल</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scr-explorer" class="screen">
+    <div class="back-bar" onclick="explorerBack()">⬅️ वापस जाएं</div>
+    <h3 id="explorerTitle" style="font-size:18px; font-weight:800; margin-bottom:12px; color:#38bdf8;"></h3>
+    <div id="explorerBody"></div>
+  </div>
+
+  <div id="scr-quiz" class="screen">
+    <div class="back-bar" onclick="quitQuizBack()">⬅️ बीच में वापस जाएं</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <span id="quizCounter" style="font-size:13px; font-weight:700; color:#38bdf8;">प्रश्न 1 / 20</span>
+      <span style="font-size:12px; background:rgba(16,185,129,0.15); color:#34d399; padding:4px 10px; border-radius:10px;">⏱️ No Time Limit</span>
+    </div>
+    <div class="glass-card" id="quizQuestionCard"></div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-outline" onclick="prevQuestion()">⬅️ पिछला</button>
+      <button class="btn btn-primary" id="nextQBtn" onclick="nextQuestion()">अगला ➡️</button>
+    </div>
+  </div>
+
+  <div id="scr-report" class="screen">
+    <div class="back-bar" id="reportBackBtn" onclick="reportBack()">⬅️ वापस Set पर जाएं</div>
+    <div class="glass-card" style="text-align:center;">
+      <div style="font-size:42px;">🏆</div>
+      <h2 style="font-size:20px; font-weight:800; margin:6px 0;">Test Report Card</h2>
+      <div id="reportStats" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:14px 0;"></div>
+      <div id="reportExtraBtns" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+        <button class="btn btn-gold btn-sm" onclick="showReportExtra('solutions')">✍️ Handwritten Solutions</button>
+        <button class="btn btn-green btn-sm" onclick="showReportExtra('formulas')">📐 Formulas & Tricks</button>
+      </div>
+    </div>
+    <div id="reportExtraArea"></div>
+  </div>
+
+  <div id="scr-chat" class="screen">
+    <div class="back-bar" onclick="showScreen('scr-dashboard')">⬅️ डैशबोर्ड</div>
+    <div class="glass-card" style="padding:12px;">
+      <div style="font-size:12px; color:#fbbf24; margin-bottom:8px;">⚠️ नोट: सभी संदेश 3 दिन बाद अपने आप डिलीट हो जाते हैं।</div>
+      <div id="chatMessages" class="chat-box"></div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <input type="text" id="chatInput" class="inp" style="margin:0;" placeholder="अपना सवाल लिखें...">
+        <button class="btn btn-primary" style="width:auto; padding:0 18px;" onclick="sendChatMessage()">भेजें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scr-refer" class="screen">
+    <div class="back-bar" onclick="showScreen('scr-dashboard')">⬅️ डैशबोर्ड</div>
+    <div class="glass-card" style="background:rgba(245,158,11,0.1); border-color:#f59e0b;">
+      <p id="referRuleText" style="font-size:13px; line-height:1.6; color:#fde68a;">
+        📌 <b>नियम:</b> यदि कोई विद्यार्थी आपका रेफरल कोड डालकर पेमेंट करता है, तो आपको प्रत्येक सफल रेफरल पर <b>₹20 का कमीशन</b> मिलेगा। न्यूनतम सीमा <b id="minLimitNote">₹1000</b> होने पर आप अपना पैसा विड्रॉ कर सकते हैं।
+      </p>
+    </div>
+    <div class="sub-grid">
+      <div class="glass-card" style="text-align:center; margin:0;"><div style="font-size:12px; color:var(--muted);">सफल रेफरल</div><div id="refCount" style="font-size:26px; font-weight:800; color:#38bdf8; margin-top:4px;">0</div></div>
+      <div class="glass-card" style="text-align:center; margin:0;"><div style="font-size:12px; color:var(--muted);">कुल कमाई</div><div id="refEarnings" style="font-size:26px; font-weight:800; color:#10b981; margin-top:4px;">₹0</div></div>
+    </div>
+    <div class="glass-card" style="text-align:center; margin-top:12px;">
+      <div style="font-size:12px; color:var(--muted);">आपका रेफरल कोड</div>
+      <div id="myRefCodeDisplay" style="font-size:24px; font-weight:800; letter-spacing:3px; color:#f59e0b; margin:6px 0;">GD0000</div>
+      <button class="btn btn-green" onclick="shareAppWhatsApp()">📲 दोस्तों को WhatsApp पर Share करें</button>
+    </div>
+    <div class="glass-card">
+      <h4 id="withdrawHeading" style="font-size:15px; margin-bottom:10px;">💸 कमाई विड्रॉ करें (Minimum ₹1000)</h4>
+      <input type="text" id="withdrawUpiInput" class="inp" placeholder="अपना UPI नंबर या UPI ID डालें">
+      <button class="btn btn-primary" onclick="requestWithdraw()">Withdraw Request भेजें</button>
+      <h4 style="font-size:14px; margin:16px 0 8px; color:#94a3b8;">📜 विड्रॉ हिस्ट्री</h4>
+      <div id="withdrawHistoryList"></div>
+    </div>
+  </div>
+<!-- ==================== PART 2A SAMAPT ==================== -->
+    
   
 
     
@@ -526,7 +581,9 @@ const SYLLABUS = {
 // ==================== PART 3A SAMAPT ====================
 
 
-// ==================== PART 3B-1 START: HOME SCREEN INSTALL FLOW, VISITOR TRACKER & FIREBASE ====================
+
+  
+      // ==================== PART 3B-1 START: PERMANENT REFERRAL LOCK & FIREBASE ENGINE ====================
 function getDeviceFingerprint() {
   let fp = localStorage.getItem("sscgd_hw_fp");
   if (!fp) {
@@ -546,14 +603,35 @@ let appliedReferralCode = "";
 let currentPayAmount = 99;
 window._allContentCache = null;
 
+function getPermanentRefCode() {
+  let lockedCode = localStorage.getItem("sscgd_perm_refcode");
+  if (!lockedCode || !/^GD\d{4,6}$/.test(lockedCode)) {
+    let hash = 0;
+    for (let i = 0; i < DEVICE_ID.length; i++) {
+      hash = ((hash << 5) - hash) + DEVICE_ID.charCodeAt(i);
+      hash |= 0;
+    }
+    const num = 1000 + (Math.abs(hash) % 9000);
+    lockedCode = "GD" + num;
+    localStorage.setItem("sscgd_perm_refcode", lockedCode);
+  }
+  return lockedCode;
+}
+
 function saveUserLocal(u) {
   if (!u) return;
+  if (u.refCode) localStorage.setItem("sscgd_perm_refcode", u.refCode);
   try { localStorage.setItem("sscgd_saved_user_v2", JSON.stringify(u)); } catch (e) {}
 }
 
 try {
   const savedRaw = localStorage.getItem("sscgd_saved_user_v2");
-  if (savedRaw) currentUser = JSON.parse(savedRaw);
+  if (savedRaw) {
+    currentUser = JSON.parse(savedRaw);
+    if (currentUser && currentUser.refCode) {
+      localStorage.setItem("sscgd_perm_refcode", currentUser.refCode);
+    }
+  }
 } catch (e) {}
 
 function recordSiteVisitor() {
@@ -593,9 +671,10 @@ function checkVerifiedPaymentUrl() {
       completeCourseUnlock("RZP_AUTO_" + Date.now(), amt, ref);
     }
   }
-}
-
-function startFirebaseEngine() {
+  }
+  
+    
+  function startFirebaseEngine() {
   if (!firebase.apps.length) {
     firebase.initializeApp({
       apiKey: "AIzaSyA-V0uRhyg2iQbS7pqroevMqkKnZuy6LzU",
@@ -645,6 +724,11 @@ function startFirebaseEngine() {
     if (snap.exists()) {
       const wasPaid = currentUser ? !!currentUser.isPaid : false;
       currentUser = snap.val();
+      if (!currentUser.refCode) {
+        currentUser.refCode = getPermanentRefCode();
+        db.ref("users/" + DEVICE_ID + "/refCode").set(currentUser.refCode).catch(() => {});
+        db.ref("refCodes/" + currentUser.refCode).set(DEVICE_ID).catch(() => {});
+      }
       saveUserLocal(currentUser);
       db.ref("siteVisitors/" + DEVICE_ID + "/isPaid").set(!!currentUser.isPaid).catch(() => {});
       checkVerifiedPaymentUrl();
@@ -655,22 +739,24 @@ function startFirebaseEngine() {
         enterDashboard();
         return;
       }
-      const dlScr = document.getElementById("scr-download");
-      const isDlVisible = dlScr && dlScr.classList.contains("active");
-      if (!isDlVisible) {
+      const wScr = document.getElementById("scr-welcome");
+      const isWelcomeVisible = wScr && wScr.classList.contains("active");
+      if (!isWelcomeVisible) {
         refreshTopStatusBadge();
         const rc = document.getElementById("refCount");
         const re = document.getElementById("refEarnings");
+        const mc = document.getElementById("myRefCodeDisplay");
         if (rc) rc.textContent = currentUser.referrals || 0;
         if (re) re.textContent = "₹" + (currentUser.earnings || 0);
+        if (mc) mc.textContent = currentUser.refCode;
       }
     }
   });
-  }
-  
+}
+
 (function loadSdkOrdered() {
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
   }
   const s1 = document.createElement("script");
   s1.src = "https" + "://www.gstatic" + ".com/firebasejs/9.23.0/firebase-app-compat.js";
@@ -686,25 +772,32 @@ function startFirebaseEngine() {
   document.head.appendChild(s3);
 })();
 
-let deferredInstallPrompt = null;
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-});
+window.onload = () => {
+  initAdminDropdowns();
+  const wm = document.getElementById("secWatermark");
+  if (wm) wm.textContent = "ID: " + DEVICE_ID.slice(0, 12);
+  if (localStorage.getItem("sscgd_reading_mode") === "1") {
+    document.body.classList.add("reading-mode");
+    const rb = document.getElementById("readingModeBtn");
+    if (rb) rb.textContent = "📖 Reading: ON";
+  }
+};
 
 function handleEntry(mode) {
+  const permCode = getPermanentRefCode();
   if (!currentUser) {
-    const refCode = "GD" + Math.floor(1000 + Math.random() * 9000);
     currentUser = {
       name: "SSC GD Aspirant",
       phone: DEVICE_ID,
       deviceId: DEVICE_ID,
       trialStart: Date.now(),
       isPaid: false,
-      refCode,
+      refCode: permCode,
       referrals: 0,
       earnings: 0
     };
+  } else if (!currentUser.refCode) {
+    currentUser.refCode = permCode;
   }
   saveUserLocal(currentUser);
   enterDashboard();
@@ -712,7 +805,13 @@ function handleEntry(mode) {
   if (db) {
     db.ref("users/" + DEVICE_ID).once("value").then(snap => {
       if (snap.exists()) {
-        currentUser = snap.val();
+        const dbUser = snap.val();
+        if (!dbUser.refCode) {
+          dbUser.refCode = permCode;
+          db.ref("users/" + DEVICE_ID + "/refCode").set(permCode).catch(() => {});
+        }
+        db.ref("refCodes/" + dbUser.refCode).set(DEVICE_ID).catch(() => {});
+        currentUser = dbUser;
         saveUserLocal(currentUser);
         refreshTopStatusBadge();
       } else {
@@ -722,80 +821,7 @@ function handleEntry(mode) {
     }).catch(() => {});
   }
 }
-
-async function isAlreadyAddedToHome() {
-  if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true) {
-    localStorage.setItem("sscgd_home_saved_v1", "1");
-    return true;
-  }
-  if (localStorage.getItem("sscgd_home_saved_v1") === "1") {
-    return true;
-  }
-  if ("getInstalledRelatedApps" in navigator) {
-    try {
-      const apps = await navigator.getInstalledRelatedApps();
-      if (apps && apps.length > 0) {
-        localStorage.setItem("sscgd_home_saved_v1", "1");
-        return true;
-      }
-    } catch (e) {}
-  }
-  return false;
-}
-
-window.addEventListener("appinstalled", () => {
-  localStorage.setItem("sscgd_home_saved_v1", "1");
-  const dlScr = document.getElementById("scr-download");
-  if (dlScr) dlScr.classList.remove("active");
-});
-
-async function directDownloadWebApp() {
-  const ua = navigator.userAgent || "";
-  const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Telegram|wv\)/i.test(ua);
-  if (isInAppBrowser && /Android/i.test(ua)) {
-    const cleanUrl = window.location.href.replace(/^https?:\/\//i, "");
-    window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
-    return;
-  }
-
-  if (!deferredInstallPrompt) {
-    await new Promise(r => setTimeout(r, 1500));
-  }
-
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice;
-    if (choice && choice.outcome === "accepted") {
-      localStorage.setItem("sscgd_home_saved_v1", "1");
-      alert("🎉 आपकी वेबसाइट Home Screen पर जोड़ दी गई है! आगे की पढ़ाई आप अपनी Home Screen से कर सकते हैं।");
-    }
-    deferredInstallPrompt = null;
-  }
-
-  localStorage.setItem("sscgd_home_saved_v1", "1");
-  const dlScr = document.getElementById("scr-download");
-  if (dlScr) dlScr.classList.remove("active");
-  handleEntry("auto");
-}
-
-window.onload = async () => {
-  initAdminDropdowns();
-  const wm = document.getElementById("secWatermark");
-  if (wm) wm.textContent = "ID: " + DEVICE_ID.slice(0, 12);
-  if (localStorage.getItem("sscgd_reading_mode") === "1") {
-    document.body.classList.add("reading-mode");
-    const rb = document.getElementById("readingModeBtn");
-    if (rb) rb.textContent = "📖 Reading: ON";
-  }
-  const saved = await isAlreadyAddedToHome();
-  if (saved) {
-    const dlScr = document.getElementById("scr-download");
-    if (dlScr) dlScr.classList.remove("active");
-    handleEntry("auto");
-  }
-};
 // ==================== PART 3B-1 SAMAPT ====================
-        
   
     
 
