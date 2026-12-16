@@ -76,7 +76,8 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 </style>
 </head>
 <!-- ==================== PART 1 SAMAPT ==================== -->
-  <!-- ==================== PART 2A START: USER SCREENS ==================== -->
+
+<!-- ==================== PART 2A START: USER SCREENS ==================== -->
 <body>
 <div id="secWatermark"></div>
 <div class="app-shell">
@@ -88,13 +89,58 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
     <div id="trialBadge" class="status-pill">Ready</div>
   </div>
 
+  <!-- नई स्क्रीन: डैशबोर्ड से पहले वेबसाइट लिंक सुरक्षित करने का विशेष निर्देश -->
+  <div id="scr-savelink" class="screen">
+    <div class="glass-card" style="text-align:center; padding:22px 16px; border:1.5px solid #f59e0b; background:linear-gradient(145deg, rgba(30,41,59,0.96), rgba(15,23,42,0.98));">
+      <div style="font-size:44px; margin-bottom:8px;">📚🔖</div>
+      <h2 style="font-size:20px; font-weight:800; color:#fbbf24; margin-bottom:10px;">विशेष निर्देश — अपनी पढ़ाई सुरक्षित रखें!</h2>
+      <p style="font-size:13.5px; line-height:1.7; color:#e2e8f0; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); padding:12px; border-radius:12px; margin-bottom:16px;">
+        प्रिय विद्यार्थी, आप <b>Instagram, YouTube, Facebook या WhatsApp</b> से आए हैं। ऐप बंद होते ही यह लिंक हट सकता है।<br><br>
+        भविष्य में अपनी <b>SSC GD की तैयारी</b> बिना रुकावट जारी रखने के लिए नीचे दिए गए बटन पर दबाकर इस वेबसाइट का लिंक अपनी पसंद की जगह पर सुरक्षित कर लें।
+      </p>
+
+      <button class="btn btn-gold" style="font-size:15px; padding:13px; margin-bottom:12px; box-shadow:0 4px 15px rgba(245,158,11,0.35);" onclick="toggleSaveLinkOptions()">
+        🔖 Save Website Link (लिंक सेव करें)
+      </button>
+
+      <!-- Save Website Link दबाने पर खुलने वाले ढेर सारे विकल्प -->
+      <div id="saveLinkOptionsBox" style="display:none; text-align:left; background:rgba(15,23,42,0.85); border:1px solid #38bdf8; border-radius:14px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:12.5px; font-weight:700; color:#38bdf8; margin-bottom:10px; text-align:center;">
+          👇 अपनी मर्ज़ी से कोई भी तरीका चुनें (जहाँ आप सेव करना चाहें):
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-primary btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="downloadWebsiteShortcut()">
+            📥 1. फ़ोन में शॉर्टकट फ़ाइल Download करें (सबसे पक्का)
+          </button>
+          <button class="btn btn-green btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="saveLinkToWhatsApp()">
+            💬 2. WhatsApp पर खुद को भेजकर Save करें
+          </button>
+          <button class="btn btn-sm" style="background:#0284c7; color:#fff; justify-content:flex-start; padding:11px 12px;" onclick="saveLinkToTelegram()">
+            ✈️ 3. Telegram (Saved Messages) में Save करें
+          </button>
+          <button class="btn btn-outline btn-sm" style="justify-content:flex-start; padding:11px 12px; border-color:#fbbf24; color:#fde68a;" onclick="copyWebsiteLinkOnly()">
+            📋 4. Website Link Copy करें (Notes / Keep में रखें)
+          </button>
+          <button class="btn btn-outline btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="shareWebsiteNative()">
+            📲 5. अन्य ऐप चुनें (Chrome, Drive, Email, Home Screen)
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-green" style="font-size:14.5px; padding:12px;" onclick="proceedFromSaveScreen()">
+        ➡️ आगे बढ़ें (डैशबोर्ड खोलें)
+      </button>
+    </div>
+  </div>
+
   <div id="scr-dashboard" class="screen active">
-    <div class="glass-card" style="padding:14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+    <div class="glass-card" style="padding:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div>
         <div style="font-size:12px; color:var(--muted);">जय हिन्द, फौजी! 🇮🇳</div>
         <div id="dashUserName" style="font-size:16px; font-weight:800;">SSC GD Aspirant</div>
       </div>
-      <div style="display:flex; gap:6px; align-items:center;">
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" style="width:auto; border-color:#38bdf8; color:#38bdf8;" onclick="openSaveLinkScreen()">🔖 Save Link</button>
         <button id="unlockTopBtn" class="btn btn-gold btn-sm" style="width:auto;" onclick="openPaymentModal()">👑 Unlock</button>
         <button class="btn btn-outline btn-sm" style="width:auto;" onclick="openUserSettingsModal()">⚙️ Settings</button>
       </div>
@@ -198,6 +244,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
     </div>
   </div>
 <!-- ==================== PART 2A SAMAPT ==================== -->
+  
 
 <!-- ==================== PART 2B-1 START: ADMIN PANEL ==================== -->
   <div id="scr-admin" class="screen">
@@ -498,8 +545,7 @@ const SYLLABUS = {
 // ==================== PART 3A SAMAPT ====================
   
 
-  
-   // ==================== PART 3B-1 START: PERMANENT REFERRAL LOCK & FIREBASE ENGINE ====================
+  // ==================== PART 3B-1 START: PERMANENT REFERRAL LOCK & FIREBASE ENGINE ====================
 function setCookie(name, val) {
   try {
     const d = new Date();
@@ -674,9 +720,9 @@ function startFirebaseEngine() {
       currentUser = snap.val();
       if (!currentUser.refCode) {
         currentUser.refCode = getPermanentRefCode();
-        db.ref("users/" + DEVICE_ID + "/refCode").set(currentUser.refCode).catch(() => {});
-        db.ref("refCodes/" + currentUser.refCode).set(DEVICE_ID).catch(() => {});
       }
+      db.ref("users/" + DEVICE_ID + "/refCode").set(currentUser.refCode).catch(() => {});
+      db.ref("refCodes/" + currentUser.refCode).set(DEVICE_ID).catch(() => {});
       saveUserLocal(currentUser);
       db.ref("siteVisitors/" + DEVICE_ID + "/isPaid").set(!!currentUser.isPaid).catch(() => {});
       checkVerifiedPaymentUrl();
@@ -748,19 +794,27 @@ function handleEntry(mode) {
     currentUser.refCode = permCode;
   }
   saveUserLocal(currentUser);
-  enterDashboard();
+
+  const hasSeenSavePrompt = localStorage.getItem("sscgd_seen_save_prompt") || getCookie("sscgd_seen_save_prompt");
+  if (!hasSeenSavePrompt) {
+    enterDashboard();
+    if (typeof openSaveLinkScreen === "function") {
+      openSaveLinkScreen();
+    } else if (typeof showScreen === "function") {
+      showScreen("scr-savelink");
+    }
+  } else {
+    enterDashboard();
+  }
 
   if (db) {
     db.ref("users/" + DEVICE_ID).once("value").then(snap => {
       if (snap.exists()) {
         const dbUser = snap.val();
-        if (!dbUser.refCode) {
-          dbUser.refCode = permCode;
-          db.ref("users/" + DEVICE_ID + "/refCode").set(permCode).catch(() => {});
-        }
-        db.ref("refCodes/" + dbUser.refCode).set(DEVICE_ID).catch(() => {});
+        if (!dbUser.refCode) dbUser.refCode = permCode;
         currentUser = dbUser;
         saveUserLocal(currentUser);
+        db.ref("refCodes/" + currentUser.refCode).set(DEVICE_ID).catch(() => {});
         refreshTopStatusBadge();
       } else {
         db.ref("users/" + DEVICE_ID).set(currentUser);
@@ -770,6 +824,8 @@ function handleEntry(mode) {
   }
 }
 // ==================== PART 3B-1 SAMAPT ====================
+  
+            
       // ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
@@ -1279,7 +1335,7 @@ function selectOption(i) {
 function prevQuestion() { if (qIndex > 0) { qIndex--; renderQuestion(); } }
 function nextQuestion() { if (qIndex < activeQuestions.length - 1) { qIndex++; renderQuestion(); } else { finishQuizAndSave(); } }
 // ==================== PART 3C-1 SAMAPT ====================
-  // ==================== PART 3C-2 START: 6-BUTTON CBT HUB, WEAK TOPIC AI, CHAT & REFER ====================
+// ==================== PART 3C-2 START: 6-BUTTON CBT HUB, WEAK TOPIC AI, CHAT & REFER ====================
 function reportBack() {
   if (currentReportObj && currentReportObj.fromSet) {
     openCombinedPyqSets();
@@ -1575,7 +1631,116 @@ function loadMyWithdrawHistory() {
     list.innerHTML = html;
   });
 }
+
+// ==================== SAVE WEBSITE LINK SCREEN & 5 OPTIONS ====================
+function getCleanSiteLink() {
+  return (appSettings && appSettings.webLink && appSettings.webLink.startsWith("http"))
+    ? appSettings.webLink
+    : window.location.href;
+}
+
+function markSavePromptSeen() {
+  try { localStorage.setItem("sscgd_seen_save_prompt", "1"); } catch (e) {}
+  if (typeof setCookie === "function") setCookie("sscgd_seen_save_prompt", "1");
+}
+
+function openSaveLinkScreen() {
+  const box = document.getElementById("saveLinkOptionsBox");
+  if (box) box.style.display = "none";
+  if (typeof showScreen === "function") showScreen("scr-savelink");
+}
+
+function toggleSaveLinkOptions() {
+  const box = document.getElementById("saveLinkOptionsBox");
+  if (!box) return;
+  box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
+}
+
+function proceedFromSaveScreen() {
+  markSavePromptSeen();
+  if (typeof enterDashboard === "function") {
+    enterDashboard();
+  } else if (typeof showScreen === "function") {
+    showScreen("scr-dashboard");
+  }
+}
+
+function downloadWebsiteShortcut() {
+  const siteUrl = getCleanSiteLink();
+  const htmlShortcut = `<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="0;url=${siteUrl}">
+<title>SSC GD Smart Prep - Study Link</title>
+</head>
+<body style="font-family:sans-serif;text-align:center;padding:40px;background:#0f172a;color:#fff;">
+<h2>📚 SSC GD Smart Prep खुल रहा है...</h2>
+<p>यदि अपने आप न खुले, तो नीचे क्लिक करें:</p>
+<a href="${siteUrl}" style="display:inline-block;padding:14px 24px;background:#f59e0b;color:#000;font-weight:bold;border-radius:10px;text-decoration:none;">➡️ वेबसाइट खोलें</a>
+<script>window.location.replace("${siteUrl}");<\/script>
+</body>
+</html>`;
+
+  try {
+    const blob = new Blob([htmlShortcut], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "SSC_GD_Study_Website.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    markSavePromptSeen();
+    alert("✅ शॉर्टकट फ़ाइल (SSC_GD_Study_Website.html) आपके फ़ोन के Downloads फ़ोल्डर में सेव हो गई है! आप कभी भी Downloads में जाकर इसे खोल सकते हैं।");
+  } catch (e) {
+    copyWebsiteLinkOnly();
+  }
+}
+
+function saveLinkToWhatsApp() {
+  const siteUrl = getCleanSiteLink();
+  const text = `📚 *SSC GD Smart Notes & PYQ Website Link (मेरी पढ़ाई के लिए सुरक्षित)*\n\n👇 इस लिंक पर क्लिक करके कभी भी पढ़ाई शुरू करें:\n${siteUrl}`;
+  markSavePromptSeen();
+  window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(text), "_blank");
+}
+
+function saveLinkToTelegram() {
+  const siteUrl = getCleanSiteLink();
+  const text = "📚 SSC GD Smart Notes & PYQ Website Link (मेरी पढ़ाई के लिए सुरक्षित)";
+  markSavePromptSeen();
+  window.open("https://t.me/share/url?url=" + encodeURIComponent(siteUrl) + "&text=" + encodeURIComponent(text), "_blank");
+}
+
+function copyWebsiteLinkOnly() {
+  const siteUrl = getCleanSiteLink();
+  markSavePromptSeen();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(siteUrl).then(() => {
+      alert("✅ वेबसाइट लिंक कॉपी हो गया है!\n\n" + siteUrl + "\n\nअब आप इसे अपने Notes, WhatsApp या कहीं भी पेस्ट करके सेव कर सकते हैं।");
+    }).catch(() => {
+      prompt("नीचे दिए गए लिंक को कॉपी करके सेव कर लें:", siteUrl);
+    });
+  } else {
+    prompt("नीचे दिए गए लिंक को कॉपी करके सेव कर लें:", siteUrl);
+  }
+}
+
+function shareWebsiteNative() {
+  const siteUrl = getCleanSiteLink();
+  markSavePromptSeen();
+  if (navigator.share) {
+    navigator.share({
+      title: "SSC GD Smart Notes & PYQ",
+      text: "📚 मेरी SSC GD की पढ़ाई का सुरक्षित वेबसाइट लिंक:",
+      url: siteUrl
+    }).catch(() => {});
+  } else {
+    copyWebsiteLinkOnly();
+  }
+}
 // ==================== PART 3C-2 SAMAPT ====================
+  
+
   // ==================== PART 3C-3A START: 0.1s PAYMENT, REFERRAL COUNTING & ADMIN CONTENT ====================
 function openPaymentModal() {
   appliedReferralCode = "";
