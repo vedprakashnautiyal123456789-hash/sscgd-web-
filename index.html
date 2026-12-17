@@ -1167,8 +1167,7 @@ async function viewSetExtra(setPath, mode, setLabel) {
   }
 }
 // ==================== PART 3B-2 SAMAPT ====================
-  
-// ==================== PART 3C-1 START: ERROR REPORT & RED/GREEN QUIZ WITH BACK ====================
+  // ==================== PART 3C-1 START: ERROR REPORT & RED/GREEN QUIZ WITH BACK ====================
 async function openReportErrorModal() {
   const pObj = SYLLABUS[curSubKey].parts[curPartKey];
   document.getElementById("errChapSelect").innerHTML = pObj.chapters.map((c, i) => `<option value="${i}">${c}</option>`).join("");
@@ -1230,19 +1229,29 @@ async function submitStructuredError() {
   const t = document.getElementById("errTargetType").value;
   const subName = SYLLABUS[curSubKey].name;
   const partName = SYLLABUS[curSubKey].parts[curPartKey].name;
-  let summary = "";
+  let payload = { subName, partName, type: t, ts: Date.now() };
+
   if (t === "notes") {
     const cIdx = document.getElementById("errChapSelect").value;
     const chapName = SYLLABUS[curSubKey].parts[curPartKey].chapters[cIdx];
     const topicName = document.getElementById("errTopicSelect").value;
-    summary = `📒 Notes ग़लती: ${chapName} ➔ ${topicName}`;
+    payload.chapIdx = Number(cIdx);
+    payload.topicName = topicName;
+    payload.summary = `📒 Notes ग़लती: ${chapName} ➔ ${topicName}`;
   } else {
     const setNum = document.getElementById("errSetSelect").value;
     const subType = document.getElementById("errPyqSubType").value;
-    const qNum = document.getElementById("errQNumSelect").value;
-    summary = (subType === "Question / Answer") ? `🎯 PYQ Set-${setNum} ➔ Question No. ${qNum} में ग़लती` : `🎯 PYQ Set-${setNum} ➔ ${subType} में ग़लती`;
+    const qNum = Number(document.getElementById("errQNumSelect").value) || 1;
+    payload.setNum = setNum;
+    payload.pyqSubType = subType;
+    payload.qNum = qNum;
+    payload.qIdx = Math.max(0, qNum - 1);
+    payload.summary = (subType === "Question / Answer")
+      ? `🎯 PYQ Set-${setNum} ➔ Question No. ${qNum} में ग़लती`
+      : `🎯 PYQ Set-${setNum} ➔ ${subType} में ग़लती`;
   }
-  await db.ref(`errorReports/${curSubKey}/${curPartKey}`).push({ subName, partName, summary, ts: Date.now() });
+
+  await db.ref(`errorReports/${curSubKey}/${curPartKey}`).push(payload);
   closeModal("reportErrorModal");
   alert("✅ आपकी ग़लती रिपोर्ट भेज दी गई है! यह अब सभी छात्रों को 15 दिनों तक Live दिखेगी।");
   renderLivePartErrors();
@@ -1335,6 +1344,9 @@ function selectOption(i) {
 function prevQuestion() { if (qIndex > 0) { qIndex--; renderQuestion(); } }
 function nextQuestion() { if (qIndex < activeQuestions.length - 1) { qIndex++; renderQuestion(); } else { finishQuizAndSave(); } }
 // ==================== PART 3C-1 SAMAPT ====================
+  
+
+
 // ==================== PART 3C-2 START: 6-BUTTON CBT HUB, WEAK TOPIC AI, CHAT & REFER ====================
 function reportBack() {
   if (currentReportObj && currentReportObj.fromSet) {
@@ -1867,7 +1879,8 @@ function toggleAdminDataFields() {
   document.getElementById("admSetBox").style.display = (t !== "notes") ? "block" : "none";
 }
 // ==================== PART 3C-3A SAMAPT ====================
-  // ==================== PART 3C-3B START: GOOGLE PAY PAYOUTS, VISITOR STATS & LIVE CODE PATCH ====================
+
+    // ==================== PART 3C-3B START (भाग 1): PAYOUTS, STATS & ERROR LIST ====================
 async function saveAdminContentLive() {
   const sKey = document.getElementById("admSubSelect").value;
   const pKey = document.getElementById("admPartSelect").value;
@@ -1976,6 +1989,8 @@ async function saveAdminSettings() {
   alert("✅ सभी सेटिंग्स व Minimum Withdrawal Limit (₹" + minWithdraw + ") अपडेट हो गईं!");
 }
 
+window._errReportCache = {};
+
 function loadAdminWithdrawsAndUsers() {
   db.ref("siteVisitors").on("value", vSnap => {
     const visitors = vSnap.exists() ? Object.values(vSnap.val()) : [];
@@ -2041,13 +2056,34 @@ function loadAdminWithdrawsAndUsers() {
 
   db.ref("errorReports").on("value", snap => {
     const eBox = document.getElementById("adminErrorList");
+    window._errReportCache = {};
     if (!snap.exists()) { eBox.innerHTML = "कोई रिपोर्ट नहीं"; return; }
     let html = "";
     snap.forEach(subNode => {
       subNode.forEach(partNode => {
         partNode.forEach(itemNode => {
           const e = itemNode.val();
-          html += `<div class="err-live-card"><b>${e.subName} (${e.partName})</b><br>${e.summary}<br><button class="btn btn-green btn-sm" style="margin-top:6px;" onclick="resolveErrorReport('${subNode.key}', '${partNode.key}', '${itemNode.key}')">✅ सुधार कर दिया (हटाएं)</button></div>`;
+          const cacheId = `${subNode.key}__${partNode.key}__${itemNode.key}`;
+          window._errReportCache[cacheId] = { sKey: subNode.key, pKey: partNode.key, itemKey: itemNode.key, ...e };
+          let badge = "⚠️ Report";
+          if (e.type === "notes") badge = "📖 Notes";
+          else if (e.type === "pyq") {
+            if (e.pyqSubType === "Question / Answer") badge = "📝 PYQ Q/A";
+            else if (/solution|हल/i.test(e.pyqSubType || "")) badge = "✍️ Solution";
+            else if (/formula|trick|सूत्र/i.test(e.pyqSubType || "")) badge = "📐 Formula";
+            else badge = "🎯 PYQ";
+          }
+          html += `<div class="err-live-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <b>${e.subName || subNode.key} (${e.partName || partNode.key})</b>
+              <span style="font-size:10.5px; background:rgba(56,189,248,0.2); color:#38bdf8; padding:2px 7px; border-radius:6px;">${badge}</span>
+            </div>
+            <div style="font-size:13px; margin-bottom:8px;">${e.summary || ""}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-gold btn-sm" style="flex:1;" onclick="openTrutiSudharModal('${cacheId}')">✏️ त्रुटि सुधार करें</button>
+              <button class="btn btn-green btn-sm" style="flex:1;" onclick="resolveErrorReport('${subNode.key}', '${partNode.key}', '${itemNode.key}')">✅ सुधार कर दिया (हटाएं)</button>
+            </div>
+          </div>`;
         });
       });
     });
@@ -2070,8 +2106,249 @@ async function payNowViaGooglePay(wKey, upiRaw, amount, userName) {
 
 async function resolveErrorReport(sKey, pKey, itemKey) {
   await db.ref(`errorReports/${sKey}/${pKey}/${itemKey}`).remove();
+      }
+    // ==================== PART 3C-3B (भाग 2): 1-CLICK DIRECT TRUTI SUDHAR ENGINE ====================
+let _activeTrutiCtx = null;
+
+function ensureTrutiSudharModal() {
+  if (document.getElementById("trutiSudharModal")) return;
+  const div = document.createElement("div");
+  div.id = "trutiSudharModal";
+  div.className = "modal";
+  div.innerHTML = `
+    <div class="modal-box" style="max-width:540px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="tsModalTitle" style="font-size:17px; color:#fbbf24; margin:0;">✏️ Direct त्रुटि सुधार</h3>
+        <button class="btn btn-outline btn-sm" style="width:auto; padding:4px 10px;" onclick="closeTrutiSudharModal()">✖ बंद करें</button>
+      </div>
+      <div id="tsReportInfo" style="font-size:12px; color:#fde68a; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:10px; margin-bottom:12px;"></div>
+
+      <!-- पुरानी रिपोर्ट्स (जिनमें लोकेशन सेव नहीं थी) के लिए मैन्युअल विकल्प -->
+      <div id="tsManualPicker" style="display:none; background:rgba(15,23,42,0.7); padding:10px; border-radius:10px; margin-bottom:12px; border:1px solid #334155;">
+        <div style="font-size:12px; color:#38bdf8; margin-bottom:6px;">📍 सुधार की जगह चुनें:</div>
+        <select id="tsPickType" class="inp" style="margin-bottom:8px;" onchange="toggleTsManualFields()">
+          <option value="pyq_qa">📝 PYQ: Question / Answer</option>
+          <option value="pyq_sol">✍️ PYQ: Handwritten Solution</option>
+          <option value="pyq_form">📐 PYQ: Formulas & Tricks</option>
+          <option value="notes">📖 Topic-wise Notes</option>
+        </select>
+        <div id="tsPickSetRow" style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="number" id="tsPickSetNum" class="inp" style="margin:0;" placeholder="Set No. (जैसे 1)" value="1">
+          <input type="number" id="tsPickQNum" class="inp" style="margin:0;" placeholder="Q No. (जैसे 1)" value="1">
+        </div>
+        <div id="tsPickNotesRow" style="display:none; margin-bottom:8px;">
+          <select id="tsPickChapSel" class="inp" style="margin:0;"></select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="loadTrutiDataFromPicker()">🔍 डेटा लोड करें</button>
+      </div>
+
+      <!-- 1. PYQ Question / Answer Editor -->
+      <div id="tsPyqEditor" style="display:none;">
+        <div id="tsPyqQBadge" style="font-size:12px; font-weight:700; color:#38bdf8; margin-bottom:6px;"></div>
+        <label style="font-size:12px; color:#94a3b8;">प्रश्न (Question):</label>
+        <textarea id="tsPyqQ" class="inp" rows="3"></textarea>
+        <label style="font-size:12px; color:#94a3b8;">विकल्प A (Option 1):</label>
+        <input type="text" id="tsPyqA" class="inp">
+        <label style="font-size:12px; color:#94a3b8;">विकल्प B (Option 2):</label>
+        <input type="text" id="tsPyqB" class="inp">
+        <label style="font-size:12px; color:#94a3b8;">विकल्प C (Option 3):</label>
+        <input type="text" id="tsPyqC" class="inp">
+        <label style="font-size:12px; color:#94a3b8;">विकल्प D (Option 4):</label>
+        <input type="text" id="tsPyqD" class="inp">
+        <label style="font-size:12px; color:#94a3b8;">सही उत्तर (Correct Answer):</label>
+        <select id="tsPyqAns" class="inp">
+          <option value="0">Option A</option>
+          <option value="1">Option B</option>
+          <option value="2">Option C</option>
+          <option value="3">Option D</option>
+        </select>
+        <button class="btn btn-green" onclick="saveTrutiPyqLive()">💾 प्रश्न सुधार LIVE सेव करें</button>
+      </div>
+
+      <!-- 2. Notes / Solution / Formula Text Editor -->
+      <div id="tsTextEditor" style="display:none;">
+        <label id="tsTextLabel" style="font-size:12px; color:#38bdf8; display:block; margin-bottom:6px;">सीधे यहाँ सुधारें:</label>
+        <textarea id="tsTextArea" class="inp" rows="13" style="font-family:monospace; font-size:12px; line-height:1.5;"></textarea>
+        <button class="btn btn-green" onclick="saveTrutiTextLive()">💾 सुधार LIVE सेव करें</button>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+}
+
+function closeTrutiSudharModal() {
+  const m = document.getElementById("trutiSudharModal");
+  if (m) m.classList.remove("active");
+}
+
+function toggleTsManualFields() {
+  const t = document.getElementById("tsPickType").value;
+  document.getElementById("tsPickSetRow").style.display = (t === "notes") ? "none" : "flex";
+  document.getElementById("tsPickQNum").style.display = (t === "pyq_qa") ? "block" : "none";
+  document.getElementById("tsPickNotesRow").style.display = (t === "notes") ? "block" : "none";
+}
+
+async function openTrutiSudharModal(cacheId) {
+  const rep = window._errReportCache[cacheId];
+  if (!rep) return;
+  ensureTrutiSudharModal();
+  _activeTrutiCtx = { ...rep };
+
+  document.getElementById("tsReportInfo").innerHTML = `<b>${rep.subName || rep.sKey} (${rep.partName || rep.pKey})</b><br>${rep.summary || "-"}`;
+  document.getElementById("tsPyqEditor").style.display = "none";
+  document.getElementById("tsTextEditor").style.display = "none";
+  document.getElementById("tsManualPicker").style.display = "none";
+
+  const chSel = document.getElementById("tsPickChapSel");
+  const chList = (SYLLABUS[rep.sKey] && SYLLABUS[rep.sKey].parts[rep.pKey]) ? SYLLABUS[rep.sKey].parts[rep.pKey].chapters : [];
+  chSel.innerHTML = chList.map((c, idx) => `<option value="${idx}">${c}</option>`).join("");
+
+  document.getElementById("trutiSudharModal").classList.add("active");
+
+  // 1-Click Direct Jump
+  if (rep.type === "notes" && rep.chapIdx !== undefined) {
+    await loadTrutiTextData("notes", rep.sKey, rep.pKey, rep.chapIdx, rep.topicName || "");
+  } else if (rep.type === "pyq" && rep.setNum !== undefined) {
+    const subT = rep.pyqSubType || "Question / Answer";
+    if (subT === "Question / Answer") {
+      const qIdx = (rep.qIdx !== undefined) ? Number(rep.qIdx) : Math.max(0, (Number(rep.qNum) || 1) - 1);
+      await loadTrutiPyqData(rep.sKey, rep.pKey, rep.setNum, qIdx);
+    } else if (/solution|हल/i.test(subT)) {
+      await loadTrutiTextData("sol", rep.sKey, rep.pKey, rep.setNum, "");
+    } else {
+      await loadTrutiTextData("form", rep.sKey, rep.pKey, rep.setNum, "");
+    }
+  } else {
+    document.getElementById("tsManualPicker").style.display = "block";
+    toggleTsManualFields();
+  }
+}
+
+async function loadTrutiDataFromPicker() {
+  if (!_activeTrutiCtx) return;
+  const t = document.getElementById("tsPickType").value;
+  if (t === "pyq_qa") {
+    const setNum = document.getElementById("tsPickSetNum").value || 1;
+    const qIdx = Math.max(0, (Number(document.getElementById("tsPickQNum").value) || 1) - 1);
+    await loadTrutiPyqData(_activeTrutiCtx.sKey, _activeTrutiCtx.pKey, setNum, qIdx);
+  } else if (t === "pyq_sol") {
+    await loadTrutiTextData("sol", _activeTrutiCtx.sKey, _activeTrutiCtx.pKey, document.getElementById("tsPickSetNum").value || 1, "");
+  } else if (t === "pyq_form") {
+    await loadTrutiTextData("form", _activeTrutiCtx.sKey, _activeTrutiCtx.pKey, document.getElementById("tsPickSetNum").value || 1, "");
+  } else {
+    await loadTrutiTextData("notes", _activeTrutiCtx.sKey, _activeTrutiCtx.pKey, document.getElementById("tsPickChapSel").value || 0, "");
+  }
+}
+
+async function loadTrutiPyqData(sKey, pKey, setNum, qIdx) {
+  const path = `content/${sKey}/${pKey}/combined_pyq_sets/${setNum}/quiz`;
+  const snap = await db.ref(path).once("value");
+  if (!snap.exists()) { alert("❌ इस Set में कोई Quiz डेटा नहीं मिला।"); return; }
+  const arr = parseQuizArray(snap.val());
+  if (!arr[qIdx]) { alert("❌ इस Set में प्रश्न संख्या " + (qIdx + 1) + " नहीं मिली।"); return; }
+
+  _activeTrutiCtx.editType = "pyq";
+  _activeTrutiCtx.path = path;
+  _activeTrutiCtx.ghFilePath = `database/${sKey}/${pKey}/set_${setNum}_quiz.js`;
+  _activeTrutiCtx.quizArr = arr;
+  _activeTrutiCtx.qIdx = qIdx;
+
+  const q = arr[qIdx];
+  document.getElementById("tsModalTitle").textContent = `✏️ PYQ Set-${setNum} • Q${qIdx + 1} सुधार`;
+  document.getElementById("tsPyqQBadge").textContent = `📌 Set ${setNum} ➔ Question No. ${qIdx + 1} (सीधे यहाँ सुधारें)`;
+  document.getElementById("tsPyqQ").value = q[2] || "";
+  document.getElementById("tsPyqA").value = q[3] || "";
+  document.getElementById("tsPyqB").value = q[4] || "";
+  document.getElementById("tsPyqC").value = q[5] || "";
+  document.getElementById("tsPyqD").value = q[6] || "";
+  document.getElementById("tsPyqAns").value = String(Number(q[7]) || 0);
+
+  document.getElementById("tsTextEditor").style.display = "none";
+  document.getElementById("tsPyqEditor").style.display = "block";
+}
+
+async function loadTrutiTextData(mode, sKey, pKey, idVal, highlightTopic) {
+  let path = "", ghFilePath = "", label = "", title = "";
+  if (mode === "notes") {
+    path = `content/${sKey}/${pKey}/ch_${idVal}/notes`;
+    ghFilePath = `database/${sKey}/${pKey}/ch_${idVal}_notes.js`;
+    title = "✏️ Topic-Wise Notes सुधार";
+    label = highlightTopic ? `📖 टॉपिक "${highlightTopic}" पर सीधे जंप किया गया है:` : "📖 अध्याय के नोट्स (सीधे यहाँ सुधारें):";
+  } else if (mode === "sol") {
+    path = `content/${sKey}/${pKey}/combined_pyq_sets/${idVal}/sol`;
+    ghFilePath = `database/${sKey}/${pKey}/set_${idVal}_sol.js`;
+    title = `✏️ Set-${idVal} Handwritten Solution सुधार`;
+    label = `✍️ Set ${idVal} के Handwritten Solutions (सीधे यहाँ सुधारें):`;
+  } else {
+    path = `content/${sKey}/${pKey}/combined_pyq_sets/${idVal}/form`;
+    ghFilePath = `database/${sKey}/${pKey}/set_${idVal}_form.js`;
+    title = `✏️ Set-${idVal} Formulas & Tricks सुधार`;
+    label = `📐 Set ${idVal} के Formulas & Tricks (सीधे यहाँ सुधारें):`;
+  }
+
+  const snap = await db.ref(path).once("value");
+  if (!snap.exists()) { alert("❌ इस स्थान पर अभी कोई डेटा उपलब्ध नहीं है।"); return; }
+
+  _activeTrutiCtx.editType = mode;
+  _activeTrutiCtx.path = path;
+  _activeTrutiCtx.ghFilePath = ghFilePath;
+
+  const rawText = snap.val();
+  const ta = document.getElementById("tsTextArea");
+  document.getElementById("tsModalTitle").textContent = title;
+  document.getElementById("tsTextLabel").textContent = label;
+  ta.value = rawText;
+
+  document.getElementById("tsPyqEditor").style.display = "none";
+  document.getElementById("tsTextEditor").style.display = "block";
+
+  // यदि Notes में Topic Name मिला हो, तो सीधे उसी Topic पर cursor jump करवाएं
+  if (mode === "notes" && highlightTopic) {
+    const pos = rawText.indexOf(highlightTopic);
+    if (pos !== -1) {
+      setTimeout(() => {
+        ta.focus();
+        ta.setSelectionRange(pos, pos + highlightTopic.length);
+      }, 150);
+    }
+  }
+}
+
+async function saveTrutiPyqLive() {
+  if (!_activeTrutiCtx || _activeTrutiCtx.editType !== "pyq") return;
+  const arr = _activeTrutiCtx.quizArr;
+  const q = arr[_activeTrutiCtx.qIdx];
+  q[2] = document.getElementById("tsPyqQ").value.trim();
+  q[3] = document.getElementById("tsPyqA").value.trim();
+  q[4] = document.getElementById("tsPyqB").value.trim();
+  q[5] = document.getElementById("tsPyqC").value.trim();
+  q[6] = document.getElementById("tsPyqD").value.trim();
+  q[7] = Number(document.getElementById("tsPyqAns").value);
+
+  const updatedStr = JSON.stringify(arr);
+  await db.ref(_activeTrutiCtx.path).set(updatedStr);
+  if (typeof pushContentToGithub === "function") {
+    await pushContentToGithub(_activeTrutiCtx.ghFilePath, updatedStr);
+  }
+  await resolveErrorReport(_activeTrutiCtx.sKey, _activeTrutiCtx.pKey, _activeTrutiCtx.itemKey);
+  closeTrutiSudharModal();
+  alert("✅ प्रश्न का सुधार तुरंत LIVE हो गया है और रिपोर्ट हटा दी गई है!");
+}
+
+async function saveTrutiTextLive() {
+  if (!_activeTrutiCtx || !_activeTrutiCtx.path) return;
+  const updatedText = document.getElementById("tsTextArea").value.trim();
+  if (!updatedText) { alert("डेटा खाली नहीं हो सकता।"); return; }
+
+  await db.ref(_activeTrutiCtx.path).set(updatedText);
+  if (typeof pushContentToGithub === "function") {
+    await pushContentToGithub(_activeTrutiCtx.ghFilePath, updatedText);
+  }
+  await resolveErrorReport(_activeTrutiCtx.sKey, _activeTrutiCtx.pKey, _activeTrutiCtx.itemKey);
+  closeTrutiSudharModal();
+  alert("✅ सुधार तुरंत LIVE हो गया है और रिपोर्ट हटा दी गई है!");
 }
 // ==================== PART 3C-3B SAMAPT ====================
+  
 
 // ==================== PART 3C-3C START: GITHUB AUTO-SYNC & OFFLINE FALLBACK ENGINE ====================
 function getGithubConfig() {
