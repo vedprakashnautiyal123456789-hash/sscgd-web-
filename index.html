@@ -825,8 +825,8 @@ function handleEntry(mode) {
 }
 // ==================== PART 3B-1 SAMAPT ====================
   
-            
-      // ==================== PART 3B-2 START: CHAPTERS, COMBINED PYQ, SETTINGS & HANDWRITTEN ENGINE ====================
+
+// ==================== PART 3B-2 START (भाग 1): SETTINGS, TRIAL FIX & ADMIN TRIGGER ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
   localStorage.setItem("sscgd_reading_mode", isOn ? "1" : "0");
@@ -892,6 +892,10 @@ function refreshTopStatusBadge() {
     badge.textContent = "👑 PRO UNLOCKED";
     badge.className = "status-pill";
     if (uBtn) uBtn.style.display = "none";
+  } else if (!appSettings.paymentOn) {
+    badge.textContent = "🎉 Free Access";
+    badge.className = "status-pill";
+    if (uBtn) uBtn.style.display = "none";
   } else if (checkAccessValid()) {
     const daysLeft = Math.max(1, Math.ceil((3 * 86400000 - (Date.now() - currentUser.trialStart)) / 86400000));
     badge.textContent = "⏳ Trial: " + daysLeft + " दिन शेष";
@@ -954,8 +958,8 @@ function formatMathLineByLine(text) {
     }
     return `<div>${line}</div>`;
   }).join("");
-}
-
+      }
+        // ==================== PART 3B-2 (भाग 2): HANDWRITTEN SOLUTIONS, FORMULAS & EXPLORER ====================
 function buildHandwrittenSolutionsHtml(quizRaw, solRaw, setLabel) {
   let html = `<h3 style="text-align:center; color:#38bdf8; margin-bottom:12px;">✍️ Solutions (${setLabel})</h3>`;
   let questions = null, sols = null;
@@ -1167,6 +1171,8 @@ async function viewSetExtra(setPath, mode, setLabel) {
   }
 }
 // ==================== PART 3B-2 SAMAPT ====================
+        
+
   // ==================== PART 3C-1 START: ERROR REPORT & RED/GREEN QUIZ WITH BACK ====================
 async function openReportErrorModal() {
   const pObj = SYLLABUS[curSubKey].parts[curPartKey];
