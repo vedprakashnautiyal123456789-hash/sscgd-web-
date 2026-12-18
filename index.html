@@ -1762,7 +1762,7 @@ function shareWebsiteNative() {
 // ==================== PART 3C-2 SAMAPT ====================
   
 
-     // ==================== PART 3C-3A START: SECURE PAYMENT, VERIFIED UPI LOCK & ADMIN CONTENT ====================
+// ==================== PART 3C-3A START: SECURE PAYMENT, GD123 OFFER, VERIFIED UPI LOCK & ADMIN CONTENT ====================
 function openPaymentModal() {
   appliedReferralCode = "";
   currentPayAmount = 99;
@@ -1774,13 +1774,28 @@ function openPaymentModal() {
 
 async function applyReferralDiscount() {
   const code = document.getElementById("applyRefInput").value.trim().toUpperCase();
-  if (!code) { alert("कृपया रेफरल कोड डालें।"); return; }
+  if (!code) { alert("कृपया रेफरल या ऑफर कोड डालें।"); return; }
+
+  // 1. स्पेशल ₹30 ऑफर कोड (GD123) की जाँच
+  if (code === "GD123") {
+    appliedReferralCode = "";
+    currentPayAmount = 30;
+    const msgBox = document.getElementById("refAppliedMsg");
+    msgBox.style.display = "block";
+    msgBox.textContent = "🎉 स्पेशल ऑफर लागू! ₹99 का बैच अब सिर्फ ₹30 में मिलेगा।";
+    document.getElementById("mainPayBtn").textContent = "💳 अभी ₹30 पेमेंट करें (स्पेशल ऑफर लागू)";
+    return;
+  }
+
+  // 2. सामान्य रेफरल कोड (₹49) की जाँच
   if (code === currentUser.refCode) { alert("❌ आप अपना खुद का रेफरल कोड नहीं डाल सकते!"); return; }
   const snap = await db.ref("refCodes/" + code).once("value");
-  if (!snap.exists()) { alert("❌ यह रेफरल कोड अमान्य है।"); return; }
+  if (!snap.exists()) { alert("❌ यह रेफरल या ऑफर कोड अमान्य है।"); return; }
   appliedReferralCode = code;
   currentPayAmount = 49;
-  document.getElementById("refAppliedMsg").style.display = "block";
+  const msgBox = document.getElementById("refAppliedMsg");
+  msgBox.style.display = "block";
+  msgBox.textContent = "✅ रेफरल कोड लागू! ₹50 छूट के साथ अब सिर्फ ₹49।";
   document.getElementById("mainPayBtn").textContent = "💳 अभी ₹49 पेमेंट करें (₹50 छूट लागू)";
 }
 
@@ -1797,7 +1812,7 @@ function triggerInAppPayment(amount, refCodeUsed) {
       amount: amount * 100,
       currency: "INR",
       name: "SSC GD Smart Prep Pro",
-      description: amount === 1 ? "Admin ₹1 Test" : "Complete Course Access",
+      description: amount === 1 ? "Admin ₹1 Test" : (amount === 30 ? "Special Offer Batch Access (GD123)" : "Complete Course Access"),
       handler: function (response) {
         localStorage.removeItem("sscgd_pending_pay");
         completeCourseUnlock(response.razorpay_payment_id, amount, refCodeUsed);
@@ -1808,8 +1823,8 @@ function triggerInAppPayment(amount, refCodeUsed) {
     const rzp = new Razorpay(options);
     rzp.open();
   } else {
-    let url = (amount === 1) ? appSettings.link1 : (amount === 49 ? appSettings.link49 : appSettings.link99);
-    if (!url) { alert("⚠️ एडमिन द्वारा अभी Razorpay Key या Payment Link सेट नहीं किया गया है।"); return; }
+    let url = (amount === 1) ? appSettings.link1 : (amount === 30 ? appSettings.link30 : (amount === 49 ? appSettings.link49 : appSettings.link99));
+    if (!url) { alert("⚠️ एडमिन द्वारा अभी Razorpay Key या इस प्राइस का Payment Link सेट नहीं किया गया है।"); return; }
     window.location.href = url;
   }
 }
@@ -1832,7 +1847,7 @@ async function completeCourseUnlock(txId, amount, refCodeUsed) {
     }
   }
   closeModal("paymentModal");
-  alert("🎉 बधाई हो! आपका कोर्स 0.1 सेकंड में UnLock हो गया है!");
+  alert("🎉 बधाई हो! आपका कोर्स अनलॉक हो गया है!");
   enterDashboard();
 }
 
@@ -1935,6 +1950,7 @@ function toggleAdminDataFields() {
 }
 // ==================== PART 3C-3A SAMAPT ====================
   
+
 
     // ==================== PART 3C-3B START (भाग 1): PAYOUTS, STATS & ERROR LIST ====================
 async function saveAdminContentLive() {
