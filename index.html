@@ -1762,7 +1762,7 @@ function shareWebsiteNative() {
 // ==================== PART 3C-2 SAMAPT ====================
   
 
-  // ==================== PART 3C-3A START: 0.1s PAYMENT, REFERRAL COUNTING & ADMIN CONTENT ====================
+     // ==================== PART 3C-3A START: SECURE PAYMENT, VERIFIED UPI LOCK & ADMIN CONTENT ====================
 function openPaymentModal() {
   appliedReferralCode = "";
   currentPayAmount = 99;
@@ -1843,16 +1843,62 @@ function toggleManualUpiBox() {
 
 async function submitManualUpiRecovery() {
   const upiRaw = document.getElementById("recoveryUpiInput").value.trim().toLowerCase();
-  if (upiRaw.length < 5) { alert("❌ कृपया सही UPI ID या 10 अंकों का UPI मोबाइल नंबर डालें।"); return; }
-  const safeKey = upiRaw.replace(/[.#\$\[\]]/g, "_");
-  const usedSnap = await db.ref("usedUpis/" + safeKey).once("value");
-  if (usedSnap.exists()) {
-    alert("❌ यह UPI ID / नंबर पहले ही किसी अन्य डिवाइस या अकाउंट पर उपयोग हो चुका है। एक पेमेंट केवल एक मोबाइल पर ही मान्य है।");
+  if (upiRaw.length < 5) {
+    alert("❌ कृपया सही UPI ID या 10 अंकों का UPI मोबाइल नंबर डालें।");
     return;
   }
-  await db.ref("usedUpis/" + safeKey).set({ deviceId: DEVICE_ID, phone: currentUser.phone, ts: Date.now() });
+  const safeKey = upiRaw.replace(/[.#\$\[\]]/g, "_");
+
+  // 1. पहले जाँचें कि क्या यह सब्सक्रिप्शन पहले रद्द (Cancel) किया जा चुका है
+  const cancelSnap = await db.ref("cancelledUpis/" + safeKey).once("value");
+  if (cancelSnap.exists()) {
+    alert("❌ यह सब्सक्रिप्शन रद्द (Cancel) किया जा चुका है। इस नंबर या UPI से दोबारा अनलॉक नहीं हो सकता।");
+    return;
+  }
+
+  // 2. जाँचें कि क्या Firebase में इस नंबर/UPI का असली सफल पेमेंट रिकॉर्ड मौजूद है
+  const verSnap = await db.ref("verifiedPayments/" + safeKey).once("value");
+  if (!verSnap.exists()) {
+    alert("❌ इस UPI ID या नंबर से कोई सफल पेमेंट रिकॉर्ड नहीं मिला। कृपया केवल उसी नंबर से जाँच करें जिससे पेमेंट हुई हो।");
+    return;
+  }
+
+  const verData = verSnap.val();
+
+  // 3. डिवाइस लॉक जाँच: क्या यह पेमेंट इसी मोबाइल (DEVICE_ID) से हुई थी?
+  if (verData.deviceId && verData.deviceId !== DEVICE_ID) {
+    alert("❌ यह पेमेंट किसी दूसरे मोबाइल पर की गई थी। एक पेमेंट केवल उसी मोबाइल पर मान्य है जिससे भुगतान हुआ है।");
+    return;
+  }
+
+  // 4. पहले से इस्तेमाल हो चुके रिकॉर्ड की जाँच
+  const usedSnap = await db.ref("usedUpis/" + safeKey).once("value");
+  if (usedSnap.exists()) {
+    const usedData = usedSnap.val();
+    if (usedData.deviceId !== DEVICE_ID) {
+      alert("❌ यह UPI ID / नंबर पहले ही किसी अन्य डिवाइस पर उपयोग हो चुका है।");
+      return;
+    }
+    if (usedData.cancelled) {
+      alert("❌ यह सब्सक्रिप्शन रद्द (Cancel) किया जा चुका है।");
+      return;
+    }
+  }
+
+  // सब कुछ सही मिलने पर ही अनलॉक करें और इसे इस डिवाइस पर लॉक कर दें
+  await db.ref("usedUpis/" + safeKey).set({
+    deviceId: DEVICE_ID,
+    phone: currentUser.phone,
+    ts: Date.now(),
+    cancelled: false
+  });
+  await db.ref("verifiedPayments/" + safeKey).update({
+    used: true,
+    deviceId: DEVICE_ID
+  });
+
   localStorage.removeItem("sscgd_pending_pay");
-  await completeCourseUnlock("UPI_" + upiRaw, currentPayAmount, appliedReferralCode);
+  await completeCourseUnlock("UPI_" + upiRaw, verData.amount || currentPayAmount, verData.refCodeUsed || appliedReferralCode);
 }
 
 function switchAdminTab(tabName, el) {
@@ -1888,6 +1934,7 @@ function toggleAdminDataFields() {
   document.getElementById("admSetBox").style.display = (t !== "notes") ? "block" : "none";
 }
 // ==================== PART 3C-3A SAMAPT ====================
+  
 
     // ==================== PART 3C-3B START (भाग 1): PAYOUTS, STATS & ERROR LIST ====================
 async function saveAdminContentLive() {
