@@ -815,7 +815,9 @@ function handleEntry(mode) {
   }
 }
 // ==================== PART 3B-1 SAMAPT ====================
-    // ==================== PART 3B-2 START (भाग 1): SETTINGS, TRIAL FIX & ADMIN TRIGGER ====================
+    
+
+// ==================== PART 3B-2 START (भाग 1): SETTINGS, TRIAL FIX & ADMIN TRIGGER ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
   localStorage.setItem("sscgd_reading_mode", isOn ? "1" : "0");
@@ -830,11 +832,11 @@ function openUserSettingsModal() {
   const cancelBox = document.getElementById("cancelSubSection");
   if (currentUser.isPaid) {
     stTxt.textContent = "👑 PRO UNLOCKED (Active)";
-    stTxt.style.color = "#34d399";
+    stTxt.style.color = "#059669";
     cancelBox.style.display = "block";
   } else {
     stTxt.textContent = "⏳ 3-Day Free Trial Mode";
-    stTxt.style.color = "#facc15";
+    stTxt.style.color = "#1d4ed8";
     cancelBox.style.display = "none";
   }
   document.getElementById("userSettingsModal").classList.add("active");
@@ -955,7 +957,7 @@ function formatMathLineByLine(text) {
 
 // ==================== PART 3B-2 (भाग 2): HANDWRITTEN SOLUTIONS, FORMULAS & NEW SINGLE-PAGE EXPLORER ====================
 function buildHandwrittenSolutionsHtml(quizRaw, solRaw, setLabel) {
-  let html = `<h3 style="text-align:center; color:#facc15; margin-bottom:12px;">✍️ Solutions (${setLabel})</h3>`;
+  let html = `<h3 style="text-align:center; color:#1d4ed8; margin-bottom:12px;">✍️ Solutions (${setLabel})</h3>`;
   let questions = null, sols = null;
   try { if (quizRaw) questions = parseQuizArray(quizRaw); } catch (e) {}
   try { if (solRaw) sols = parseQuizArray(solRaw); } catch (e) {}
@@ -1010,9 +1012,9 @@ function buildHandwrittenSolutionsHtml(quizRaw, solRaw, setLabel) {
   }
 
   return html + `<div class="lined-paper"><span class="handwritten-text">${formatMathLineByLine(solRaw || "अभी हल उपलब्ध नहीं है।")}</span></div>`;
-    }
-    function buildFormulasHtml(formRaw, setLabel) {
-  let html = `<h3 style="text-align:center; color:#facc15; margin-bottom:12px;">📐 Formulas & Tricks (${setLabel})</h3>`;
+                                  }
+      function buildFormulasHtml(formRaw, setLabel) {
+  let html = `<h3 style="text-align:center; color:#1d4ed8; margin-bottom:12px;">📐 Formulas & Tricks (${setLabel})</h3>`;
   let forms = null;
   try { if (formRaw) forms = parseQuizArray(formRaw); } catch (e) {}
 
@@ -1024,9 +1026,9 @@ function buildHandwrittenSolutionsHtml(quizRaw, solRaw, setLabel) {
         const desc = item[3] || item[2] || "";
         html += `
           <div class="formula-card">
-            <div class="qna-shift-info" style="background:#fef3c7; color:#b45309;">${tag}</div>
+            <div class="qna-shift-info" style="background:#dbeafe; color:#1e40af;">${tag}</div>
             <div style="clear:both;"></div>
-            <b style="color:#111827; font-size:15.5px;">💡 ${title}:</b>
+            <b style="color:#0f172a; font-size:15.5px;">💡 ${title}:</b>
             <div class="formula-body">${formatMathLineByLine(desc)}</div>
           </div>`;
       } else {
@@ -1058,9 +1060,9 @@ function renderParts(subKey) {
   const sub = SYLLABUS[subKey];
   document.getElementById("explorerTitle").textContent = sub.name + " — भाग चुनें";
   document.getElementById("explorerBody").innerHTML = Object.entries(sub.parts).map(([pKey, pObj]) => `
-    <div class="list-item" style="background:#112240; border:1px solid rgba(255,255,255,0.12);" onclick="openPart('${pKey}')">
-      <div><div style="font-weight:700; font-size:15px; color:#f8fafc;">${pObj.name}</div><div style="font-size:12px; color:#94a3b8;">${pObj.chapters.length} अध्याय</div></div>
-      <span style="color:#facc15; font-weight:800;">➡️</span>
+    <div class="list-item" style="background:#ffffff; border:1.5px solid #cbd5e1;" onclick="openPart('${pKey}')">
+      <div><div style="font-weight:800; font-size:15px; color:#0f172a;">${pObj.name}</div><div style="font-size:12px; color:#64748b; font-weight:600;">${pObj.chapters.length} अध्याय</div></div>
+      <span style="color:#2563eb; font-weight:800;">➡️</span>
     </div>`).join("");
 }
 
@@ -1072,20 +1074,21 @@ function openPart(pKey) {
 
   document.getElementById("explorerBody").innerHTML = `
     <div style="margin-top:6px;">
-      <button class="btn btn-gold" style="width:100%; margin-bottom:12px; background:#facc15; color:#0a192f; font-weight:800; text-align:left; padding:14px 16px;" onclick="openTopicNotesDirect(0)">
+      <button class="btn btn-primary" style="width:100%; margin-bottom:12px; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#ffffff; font-weight:800; text-align:left; padding:15px 16px;" onclick="openTopicNotesDirect(0)">
         📘 Topic-Wise Notes (सभी ${pObj.chapters.length} अध्याय)
       </button>
-      <button class="btn btn-primary" style="width:100%; margin-bottom:12px; background:#112240; color:#f8fafc; border:1px solid rgba(255,255,255,0.18); text-align:left; padding:14px 16px;" onclick="openCombinedPyqSets()">
+      <button class="btn btn-green" style="width:100%; margin-bottom:12px; background:linear-gradient(135deg,#059669,#10b981); color:#ffffff; font-weight:800; text-align:left; padding:15px 16px;" onclick="openCombinedPyqSets()">
         🎯 Topic-Wise PYQ (All Sets)
       </button>
-      <button class="btn btn-outline" style="width:100%; border-color:rgba(248,113,113,0.45); color:#f87171; background:#112240; text-align:left; padding:14px 16px;" onclick="openReportErrorModal()">
+      <button class="btn btn-outline" style="width:100%; border-color:#fca5a5; color:#dc2626; background:#fef2f2; font-weight:700; text-align:left; padding:14px 16px;" onclick="openReportErrorModal()">
         ⚠️ ग़लती रिपोर्ट करें (Report Error)
       </button>
     </div>
     <div id="livePartErrorsBox" style="margin-top:16px;"></div>`;
   renderLivePartErrors();
     }
-    async function openTopicNotesDirect(idx) {
+  
+async function openTopicNotesDirect(idx) {
   curChapIdx = idx;
   navStack = [{ fn: () => openPart(curPartKey) }];
   const pObj = SYLLABUS[curSubKey].parts[curPartKey];
@@ -1094,18 +1097,18 @@ function openPart(pKey) {
   const path = `content/${curSubKey}/${curPartKey}/ch_${idx}/notes`;
   document.getElementById("explorerTitle").textContent = "📘 " + pObj.name;
 
-  let btnBar = `<div style="display:flex; gap:8px; overflow-x:auto; padding:4px 2px 12px 2px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.12); -webkit-overflow-scrolling:touch;">`;
+  let btnBar = `<div style="display:flex; gap:8px; overflow-x:auto; padding:4px 2px 12px 2px; margin-bottom:12px; border-bottom:1px solid #cbd5e1; -webkit-overflow-scrolling:touch;">`;
   chaps.forEach((cName, cIdx) => {
     const isActive = (cIdx === idx);
-    btnBar += `<button onclick="openTopicNotesDirect(${cIdx})" style="flex:0 0 auto; white-space:nowrap; padding:8px 14px; border-radius:10px; border:1px solid ${isActive ? '#facc15' : 'rgba(255,255,255,0.18)'}; background:${isActive ? '#facc15' : '#112240'}; color:${isActive ? '#0a192f' : '#f8fafc'}; font-weight:800; font-size:13px; cursor:pointer;">Ch ${cIdx + 1}</button>`;
+    btnBar += `<button onclick="openTopicNotesDirect(${cIdx})" style="flex:0 0 auto; white-space:nowrap; padding:8px 14px; border-radius:10px; border:1.5px solid ${isActive ? '#2563eb' : '#cbd5e1'}; background:${isActive ? '#2563eb' : '#ffffff'}; color:${isActive ? '#ffffff' : '#0f172a'}; font-weight:800; font-size:13px; cursor:pointer; box-shadow:0 2px 6px rgba(15,23,42,0.06);">Ch ${cIdx + 1}</button>`;
   });
   btnBar += `</div>`;
 
-  const headerCard = `<div style="background:#112240; border:1px solid rgba(250,204,21,0.35); border-radius:12px; padding:12px 14px; margin-bottom:12px;">
-    <div style="font-size:15.5px; font-weight:800; color:#facc15;">${chapName}</div>
+  const headerCard = `<div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:12px; padding:12px 14px; margin-bottom:12px;">
+    <div style="font-size:15.5px; font-weight:800; color:#1e3a8a;">${chapName}</div>
   </div>`;
 
-  document.getElementById("explorerBody").innerHTML = btnBar + headerCard + `<div id="allNotesSingleArea"><p style="color:#94a3b8; text-align:center; padding:20px;">⏳ नोट्स लोड हो रहे हैं...</p></div>`;
+  document.getElementById("explorerBody").innerHTML = btnBar + headerCard + `<div id="allNotesSingleArea"><p style="color:#64748b; text-align:center; padding:20px;">⏳ नोट्स लोड हो रहे हैं...</p></div>`;
 
   let rawCode = (window._allContentCache && window._allContentCache[curSubKey] && window._allContentCache[curSubKey][curPartKey] && window._allContentCache[curSubKey][curPartKey]["ch_" + idx]) ? window._allContentCache[curSubKey][curPartKey]["ch_" + idx].notes : null;
   if (!rawCode && db) {
@@ -1117,7 +1120,7 @@ function openPart(pKey) {
   if (!area) return;
 
   if (!rawCode) {
-    area.innerHTML = `<div class="glass-card" style="background:#112240; color:#94a3b8; text-align:center; padding:20px;">इस अध्याय के नोट्स जल्द ही अपडेट किए जाएंगे।</div>`;
+    area.innerHTML = `<div class="glass-card" style="background:#ffffff; color:#64748b; text-align:center; padding:20px;">इस अध्याय के नोट्स जल्द ही अपडेट किए जाएंगे।</div>`;
     return;
   }
 
@@ -1129,12 +1132,12 @@ function openPart(pKey) {
     let allHtml = "";
     keys.forEach((k, tIdx) => {
       const topic = parsedObj[k];
-      allHtml += `<div style="background:#112240; border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:14px; margin-bottom:16px;">
-        <div style="font-size:16px; font-weight:800; color:#facc15; margin-bottom:4px;">${topic.title || ("टॉपिक " + (tIdx + 1))}</div>
-        ${topic.subtitle ? `<div style="font-size:12.5px; color:#94a3b8; margin-bottom:12px;">${topic.subtitle}</div>` : `<div style="margin-bottom:10px;"></div>`}
+      allHtml += `<div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:16px; box-shadow:0 3px 10px rgba(15,23,42,0.05);">
+        <div style="font-size:16px; font-weight:800; color:#1d4ed8; margin-bottom:4px;">${topic.title || ("टॉपिक " + (tIdx + 1))}</div>
+        ${topic.subtitle ? `<div style="font-size:12.5px; color:#64748b; margin-bottom:12px;">${topic.subtitle}</div>` : `<div style="margin-bottom:10px;"></div>`}
         ${(topic.branches || []).map(br => `
-          <div class="note-branch" style="margin-bottom:12px;">
-            <h4 style="color:${br.color || '#facc15'}; margin-bottom:8px; font-size:15px;">${br.icon || '📌'} ${br.heading}</h4>
+          <div class="note-branch" style="margin-bottom:12px; background:#f8fafc;">
+            <h4 style="color:#0f172a; margin-bottom:8px; font-size:15px;">${br.icon || '📌'} ${br.heading}</h4>
             ${(br.points || []).map(pt => `<div class="note-point">${pt}</div>`).join("")}
             ${br.trick ? `<div class="trick-box">${br.trick}</div>` : ""}
           </div>`).join("")}
@@ -1142,7 +1145,7 @@ function openPart(pKey) {
     });
     area.innerHTML = allHtml;
   } catch (e) {
-    area.innerHTML = `<div class="glass-card" style="background:#112240; color:#f8fafc;">${rawCode}</div>`;
+    area.innerHTML = `<div class="glass-card" style="background:#ffffff; color:#0f172a;">${rawCode}</div>`;
   }
 }
 
@@ -1151,7 +1154,7 @@ function renderSingleNoteTopic(topic) {
   document.getElementById("explorerTitle").textContent = topic.title;
   document.getElementById("explorerBody").innerHTML = (topic.branches || []).map(br => `
     <div class="note-branch">
-      <h4 style="color:${br.color || '#facc15'}; margin-bottom:10px; font-size:15.5px;">${br.icon || '📌'} ${br.heading}</h4>
+      <h4 style="color:#1d4ed8; margin-bottom:10px; font-size:15.5px;">${br.icon || '📌'} ${br.heading}</h4>
       ${(br.points || []).map(pt => `<div class="note-point">${pt}</div>`).join("")}
       ${br.trick ? `<div class="trick-box">${br.trick}</div>` : ""}
     </div>`).join("");
@@ -1168,16 +1171,16 @@ async function openCombinedPyqSets() {
     if (snap.exists()) sets = snap.val();
   }
   if (!sets) {
-    document.getElementById("explorerBody").innerHTML = `<div class="glass-card" style="background:#112240; color:#94a3b8;">इस भाग के PYQ Sets जल्द ही जोड़े जाएंगे।</div>`;
+    document.getElementById("explorerBody").innerHTML = `<div class="glass-card" style="background:#ffffff; color:#64748b;">इस भाग के PYQ Sets जल्द ही जोड़े जाएंगे।</div>`;
     return;
   }
   const hideExtra = (curSubKey === "hindi" || curSubKey === "gk");
   document.getElementById("explorerBody").innerHTML = Object.keys(sets).sort((a,b) => Number(a)-Number(b)).map(setNum => `
-    <div class="glass-card" style="background:#112240; border:1px solid rgba(255,255,255,0.12);">
-      <h4 style="font-size:16px; color:#facc15; margin-bottom:10px;">📦 Practice Set - ${setNum}</h4>
-      <button class="btn btn-primary btn-sm" style="margin-bottom:${hideExtra ? '0' : '8px'}; background:#facc15; color:#0a192f; font-weight:800;" onclick="startSetQuiz('${path}/${setNum}', '${curSubKey}', '${curPartKey}', '${setNum}')">📝 Quiz शुरू करें</button>
+    <div class="glass-card" style="background:#ffffff; border:1.5px solid #cbd5e1;">
+      <h4 style="font-size:16px; color:#1d4ed8; margin-bottom:10px;">📦 Practice Set - ${setNum}</h4>
+      <button class="btn btn-primary btn-sm" style="margin-bottom:${hideExtra ? '0' : '8px'}; background:#2563eb; color:#ffffff; font-weight:800;" onclick="startSetQuiz('${path}/${setNum}', '${curSubKey}', '${curPartKey}', '${setNum}')">📝 Quiz शुरू करें</button>
       ${hideExtra ? "" : `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button class="btn btn-gold btn-sm" onclick="viewSetExtra('${path}/${setNum}', 'sol', 'Set ${setNum}')">✍️ Handwritten Solution</button>
+        <button class="btn btn-outline btn-sm" style="border-color:#2563eb; color:#1d4ed8;" onclick="viewSetExtra('${path}/${setNum}', 'sol', 'Set ${setNum}')">✍️ Handwritten Solution</button>
         <button class="btn btn-green btn-sm" onclick="viewSetExtra('${path}/${setNum}', 'form', 'Set ${setNum}')">📐 Formulas & Tricks</button>
       </div>`}
     </div>`).join("");
@@ -1196,6 +1199,10 @@ async function viewSetExtra(setPath, mode, setLabel) {
   }
 }
 // ==================== PART 3B-2 SAMAPT ====================
+
+          
+    
+
 
 
     // ==================== PART 3C-1 START: ERROR REPORT, RED/GREEN QUIZ & HORIZONTAL SINGLE-PAGE NOTES ====================
