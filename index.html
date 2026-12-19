@@ -487,17 +487,20 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
       
 <!-- ==================== PART 2B-2 SAMAPT ==================== -->
   
+
+
 <script>
 // ==================== PART 3A START: FIREBASE & SYLLABUS ====================
 let db = null;
 const firebaseConfig = {
-  apiKey: "AIzaSyA-V0uRhyg2iQbS7pqroevMqkKnZuy6LzU",
+  apiKey: "AIzaSyA-VbURHygZiQbS7pqroevMqkKnZuy6LzU",
   authDomain: "https://firebaseapp.com",
-  databaseURL: "https" + "://ssc-gd-app-80ac0-default-rtdb.asia-southeast1.firebasedatabase.app",
+  databaseURL: "https://firebasedatabase.app",
   projectId: "ssc-gd-app-80ac0",
   storageBucket: "ssc-gd-app-80ac0.firebasestorage.app",
   messagingSenderId: "142531860617",
-  appId: "1:142531860617:web:5290430c1b096e8565ce58"
+  appId: "1:142531860617:web:5290430c1b096e8565ce58",
+  measurementId: "G-R1DV7BK312"
 };
 
 const SYLLABUS = {
@@ -546,8 +549,7 @@ const SYLLABUS = {
   }
 };
 // ==================== PART 3A SAMAPT ====================
-  
-
+      
   // ==================== PART 3B-1 START: PERMANENT REFERRAL LOCK & FIREBASE ENGINE ====================
 function setCookie(name, val) {
   try {
@@ -673,15 +675,7 @@ function checkVerifiedPaymentUrl() {
 
 function startFirebaseEngine() {
   if (!firebase.apps.length) {
-    firebase.initializeApp({
-      apiKey: "AIzaSyA-V0uRhyg2iQbS7pqroevMqkKnZuy6LzU",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: "https" + "://ssc-gd-app-80ac0-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "ssc-gd-app-80ac0",
-      storageBucket: "ssc-gd-app-80ac0.firebasestorage.app",
-      messagingSenderId: "142531860617",
-      appId: "1:142531860617:web:5290430c1b096e8565ce58"
-    });
+    firebase.initializeApp(firebaseConfig);
   }
   db = firebase.database();
 
@@ -691,8 +685,7 @@ function startFirebaseEngine() {
   db.ref("content").on("value", snap => {
     window._allContentCache = snap.exists() ? snap.val() : {};
   });
-
-  db.ref("settings").on("value", snap => {
+    db.ref("settings").on("value", snap => {
     if (snap.exists()) {
       appSettings = { ...appSettings, ...snap.val() };
       const minW = Number(appSettings.minWithdraw) || 1000;
@@ -827,6 +820,10 @@ function handleEntry(mode) {
   }
 }
 // ==================== PART 3B-1 SAMAPT ====================
+  
+
+
+
   
 // ==================== PART 3B-2 START (भाग 1): SETTINGS, TRIAL FIX & ADMIN TRIGGER ====================
 function toggleReadingMode() {
@@ -1880,15 +1877,7 @@ function shareWebsiteNative() {
       
 
 
-  
-    
-    
-
-
-  
-
-
-// ==================== PART 3C-3A START: SECURE PAYMENT, GD123 OFFER, VERIFIED UPI LOCK & ADMIN CONTENT ====================
+  // ==================== PART 3C-3A START: SECURE PAYMENT, GD123 OFFER, VERIFIED UPI LOCK & ADMIN CONTENT ====================
 function openPaymentModal() {
   appliedReferralCode = "";
   currentPayAmount = 99;
@@ -1975,9 +1964,8 @@ async function completeCourseUnlock(txId, amount, refCodeUsed) {
   closeModal("paymentModal");
   alert("🎉 बधाई हो! आपका कोर्स अनलॉक हो गया है!");
   enterDashboard();
-}
-
-function toggleManualUpiBox() {
+                                            }
+  function toggleManualUpiBox() {
   const box = document.getElementById("manualUpiBox");
   box.style.display = (box.style.display === "none") ? "block" : "none";
 }
@@ -2075,7 +2063,15 @@ function toggleAdminDataFields() {
   document.getElementById("admSetBox").style.display = (t !== "notes") ? "block" : "none";
 }
 // ==================== PART 3C-3A SAMAPT ====================
+    
+    
+    
+
+
   
+
+
+
 
 
     // ==================== PART 3C-3B START (भाग 1): PAYOUTS, STATS & ERROR LIST ====================
