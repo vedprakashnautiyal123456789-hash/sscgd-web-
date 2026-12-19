@@ -1203,10 +1203,6 @@ async function viewSetExtra(setPath, mode, setLabel) {
 // ==================== PART 3B-2 SAMAPT ====================
 
           
-    
-
-
-
     // ==================== PART 3C-1 START: ERROR REPORT, RED/GREEN QUIZ & HORIZONTAL SINGLE-PAGE NOTES ====================
 async function openReportErrorModal() {
   const pObj = SYLLABUS[curSubKey].parts[curPartKey];
@@ -1304,20 +1300,21 @@ function renderLivePartErrors() {
   const ref = db.ref(`errorReports/${curSubKey}/${curPartKey}`);
   ref.on("value", snap => {
     if (!snap.exists()) { box.innerHTML = ""; return; }
-    let html = `<h4 style="font-size:13.5px; color:#f87171; margin-bottom:8px;">📢 छात्रों द्वारा बताई गई हालिया ग़लतियाँ (Live Notice - 15 दिन):</h4>`;
+    let html = `<h4 style="font-size:13.5px; color:#dc2626; margin-bottom:8px;">📢 छात्रों द्वारा बताई गई हालिया ग़लतियाँ (Live Notice - 15 दिन):</h4>`;
     let hasValid = false;
     snap.forEach(c => {
       const e = c.val();
       if (Date.now() - e.ts > fifteenDaysMs) { ref.child(c.key).remove(); }
       else {
         hasValid = true;
-        html += `<div class="err-live-card">⚠️ <b>${e.summary}</b><br><span style="font-size:11px; color:#94a3b8;">दिनांक: ${new Date(e.ts).toLocaleDateString("hi-IN")}</span></div>`;
+        html += `<div class="err-live-card">⚠️ <b>${e.summary}</b><br><span style="font-size:11px; color:#64748b;">दिनांक: ${new Date(e.ts).toLocaleDateString("hi-IN")}</span></div>`;
       }
     });
     box.innerHTML = hasValid ? html : "";
   });
-}
-  let activeQuestions = [], userAnswers = [], qIndex = 0, activeSetMeta = { sol: "", form: "", title: "", fromSet: false, isCbt: false, subKey: "" };
+         }
+    
+let activeQuestions = [], userAnswers = [], qIndex = 0, activeSetMeta = { sol: "", form: "", title: "", fromSet: false, isCbt: false, subKey: "" };
 
 function parseQuizArray(rawCode) {
   let clean = String(rawCode).trim();
@@ -1372,7 +1369,7 @@ function renderQuestion() {
     }
     return `<button class="${cls}" onclick="selectOption(${i})">${["A","B","C","D"][i]}. ${op}</button>`;
   }).join("");
-  document.getElementById("quizQuestionCard").innerHTML = `<div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><span style="font-size:11px; background:rgba(250,204,21,0.12); color:#facc15; padding:3px 8px; border-radius:6px;">📌 ${q[1] || "SSC GD"}</span><span style="font-size:11px; background:rgba(245,158,11,0.15); color:#fbbf24; padding:3px 8px; border-radius:6px;">${q[8] || "PYQ"}</span></div><div style="font-size:15.5px; font-weight:700; line-height:1.6; margin-bottom:14px;">Q${qIndex + 1}. ${q[2]}</div>${btnsHtml}`;
+  document.getElementById("quizQuestionCard").innerHTML = `<div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:10px;"><span style="font-size:11px; background:#e6f2f0; color:#0f766e; border:1px solid #99d5ce; font-weight:700; padding:3px 9px; border-radius:6px;">📌 ${q[1] || "SSC GD"}</span><span style="font-size:11px; background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700; padding:3px 9px; border-radius:6px;">${q[8] || "PYQ"}</span></div><div style="font-size:15.5px; font-weight:800; line-height:1.6; margin-bottom:14px; color:#132a28;">Q${qIndex + 1}. ${q[2]}</div>${btnsHtml}`;
 }
 
 function selectOption(i) {
@@ -1389,22 +1386,22 @@ function openTopicWiseNotesUI(defaultChapIdx = 0) {
   if (!container) return;
 
   const chaps = pObj.chapters || [];
-  let btnBar = `<div style="display:flex; gap:8px; overflow-x:auto; padding:6px 2px 12px 2px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.12); -webkit-overflow-scrolling:touch;">`;
+  let btnBar = `<div style="display:flex; gap:8px; overflow-x:auto; padding:6px 2px 12px 2px; margin-bottom:12px; border-bottom:1px solid #c4d0ce; -webkit-overflow-scrolling:touch;">`;
   chaps.forEach((cName, idx) => {
     const isActive = (idx === defaultChapIdx);
-    const bg = isActive ? "#facc15" : "#112240";
-    const col = isActive ? "#0a192f" : "#f8fafc";
-    const bdr = isActive ? "#facc15" : "rgba(255,255,255,0.18)";
-    btnBar += `<button onclick="openTopicWiseNotesUI(${idx})" style="flex:0 0 auto; white-space:nowrap; padding:8px 14px; border-radius:10px; border:1px solid ${bdr}; background:${bg}; color:${col}; font-weight:800; font-size:13px; cursor:pointer;">Ch ${idx + 1}</button>`;
+    const bg = isActive ? "#0f766e" : "#f8faf9";
+    const col = isActive ? "#ffffff" : "#132a28";
+    const bdr = isActive ? "#0f766e" : "#c4d0ce";
+    btnBar += `<button onclick="openTopicWiseNotesUI(${idx})" style="flex:0 0 auto; white-space:nowrap; padding:8px 14px; border-radius:10px; border:1.5px solid ${bdr}; background:${bg}; color:${col}; font-weight:800; font-size:13px; cursor:pointer;">Ch ${idx + 1}</button>`;
   });
   btnBar += `</div>`;
 
   const backBar = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <button onclick="openPartCleanView()" style="background:#172d52; color:#f8fafc; border:1px solid rgba(255,255,255,0.15); padding:6px 12px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer;">⬅️ वापस जाएँ</button>
-    <span style="font-size:12.5px; color:#facc15; font-weight:700;">${pObj.name}</span>
+    <button onclick="openPartCleanView()" style="background:#eef3f2; color:#132a28; border:1px solid #b8c7c4; padding:6px 12px; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer;">⬅️ वापस जाएँ</button>
+    <span style="font-size:12.5px; color:#0f766e; font-weight:800;">${pObj.name}</span>
   </div>`;
 
-  container.innerHTML = backBar + btnBar + `<div id="singlePageAllNotesBox" style="min-height:180px;"><p style="color:#94a3b8; text-align:center; padding:24px;">⏳ अध्याय ${defaultChapIdx + 1} के सभी नोट्स लोड हो रहे हैं...</p></div>`;
+  container.innerHTML = backBar + btnBar + `<div id="singlePageAllNotesBox" style="min-height:180px;"><p style="color:#4b6360; text-align:center; padding:24px;">⏳ अध्याय ${defaultChapIdx + 1} के सभी नोट्स लोड हो रहे हैं...</p></div>`;
   loadAllNotesForSinglePage(defaultChapIdx);
 }
 
@@ -1424,12 +1421,12 @@ async function loadAllNotesForSinglePage(cIdx) {
     if (off && off[`ch_${cIdx}`] && off[`ch_${cIdx}`].notes) raw = off[`ch_${cIdx}`].notes;
   }
 
-  let html = `<div style="background:#112240; border:1px solid rgba(250,204,21,0.3); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
-    <h3 style="margin:0; font-size:15.5px; color:#facc15;">📘 ${chapTitle}</h3>
+  let html = `<div style="background:#e6f2f0; border:1.5px solid #99d5ce; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+    <h3 style="margin:0; font-size:15.5px; color:#0f766e;">📘 ${chapTitle}</h3>
   </div>`;
 
   if (!raw) {
-    box.innerHTML = html + `<div style="background:#112240; border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:20px; text-align:center; color:#94a3b8;">इस अध्याय के नोट्स अभी उपलब्ध नहीं हैं।</div>`;
+    box.innerHTML = html + `<div style="background:#f8faf9; border:1px solid #c4d0ce; border-radius:12px; padding:20px; text-align:center; color:#4b6360;">इस अध्याय के नोट्स अभी उपलब्ध नहीं हैं।</div>`;
     return;
   }
 
@@ -1440,14 +1437,14 @@ async function loadAllNotesForSinglePage(cIdx) {
 
     keys.forEach((k, idx) => {
       const item = obj[k];
-      html += `<div style="background:#112240; border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:14px; margin-bottom:14px; line-height:1.7; color:#f8fafc;">
-        <div style="font-size:15px; font-weight:800; color:#facc15; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(255,255,255,0.1);">${idx + 1}. ${item.title || ("टॉपिक " + (idx + 1))}</div>
-        <div class="note-content-body" style="font-size:14px; color:#f1f5f9;">${item.content || item.html || item.body || ""}</div>
+      html += `<div style="background:#f8faf9; border:1px solid #c4d0ce; border-radius:14px; padding:14px; margin-bottom:14px; line-height:1.7; color:#132a28;">
+        <div style="font-size:15px; font-weight:800; color:#0f766e; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #c4d0ce;">${idx + 1}. ${item.title || ("टॉपिक " + (idx + 1))}</div>
+        <div class="note-content-body" style="font-size:14px; color:#132a28;">${item.content || item.html || item.body || ""}</div>
       </div>`;
     });
     box.innerHTML = html;
   } catch (e) {
-    box.innerHTML = html + `<div style="background:#112240; border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:14px; color:#f8fafc; line-height:1.7;">${raw}</div>`;
+    box.innerHTML = html + `<div style="background:#f8faf9; border:1px solid #c4d0ce; border-radius:14px; padding:14px; color:#132a28; line-height:1.7;">${raw}</div>`;
   }
 }
 
@@ -1458,14 +1455,14 @@ function openPartCleanView() {
 
   container.innerHTML = `
     <div style="margin-bottom:14px;">
-      <h3 style="margin:0 0 14px 0; color:#facc15; font-size:17px;">📚 ${pObj.name}</h3>
-      <button onclick="openTopicWiseNotesUI(0)" style="width:100%; background:#facc15; color:#0a192f; border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:800; margin-bottom:12px; cursor:pointer; text-align:left;">
+      <h3 style="margin:0 0 14px 0; color:#0f766e; font-size:17px;">📚 ${pObj.name}</h3>
+      <button onclick="openTopicWiseNotesUI(0)" style="width:100%; background:#0f766e; color:#ffffff; border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:800; margin-bottom:12px; cursor:pointer; text-align:left;">
         📘 Topic-Wise Notes (सभी ${pObj.chapters.length} अध्याय एक साथ)
       </button>
-      <button onclick="openCombinedPyqSets()" style="width:100%; background:#112240; color:#f8fafc; border:1px solid rgba(255,255,255,0.18); border-radius:12px; padding:14px; font-size:15px; font-weight:800; margin-bottom:12px; cursor:pointer; text-align:left;">
+      <button onclick="openCombinedPyqSets()" style="width:100%; background:#15803d; color:#ffffff; border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:800; margin-bottom:12px; cursor:pointer; text-align:left;">
         🎯 Topic-Wise PYQ टेस्ट
       </button>
-      <button onclick="openReportErrorModal()" style="width:100%; background:#112240; color:#f87171; border:1px solid rgba(248,113,113,0.4); border-radius:12px; padding:14px; font-size:15px; font-weight:800; margin-bottom:14px; cursor:pointer; text-align:left;">
+      <button onclick="openReportErrorModal()" style="width:100%; background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; border-radius:12px; padding:14px; font-size:15px; font-weight:800; margin-bottom:14px; cursor:pointer; text-align:left;">
         ⚠️ ग़लती / त्रुटि बताएँ
       </button>
     </div>
@@ -1474,6 +1471,12 @@ function openPartCleanView() {
   renderLivePartErrors();
 }
 // ==================== PART 3C-1 SAMAPT ====================
+    
+
+
+
+
+    
 
         
 // ==================== PART 3C-2 START (भाग 1): CBT HUB, SMART CBT & WEAK TOPIC AI ====================
