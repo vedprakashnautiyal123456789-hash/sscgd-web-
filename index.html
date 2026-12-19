@@ -1474,7 +1474,206 @@ function openPartCleanView() {
   renderLivePartErrors();
 }
 // ==================== PART 3C-1 SAMAPT ====================
-    // ==================== PART 3C-2 (भाग 2): REPORT, CHAT, REFER & SAVE LINK ====================
+
+// ==================== PART 3C-2 START (भाग 1): CBT HUB, SMART CBT & WEAK TOPIC AI ====================
+function reportBack() {
+  if (currentReportObj && currentReportObj.fromSet) {
+    openCombinedPyqSets();
+    showScreen("scr-explorer");
+  } else {
+    openCbtHome();
+  }
+}
+
+window._cbtHistCache = [];
+
+function openSavedCbtReportIdx(idx) {
+  if (window._cbtHistCache && window._cbtHistCache[idx]) {
+    openSavedCbtReport(window._cbtHistCache[idx]);
+  }
+}
+
+async function openCbtHome() {
+  if (!checkAccessValid()) { openPaymentModal(); return; }
+  navStack = [{ fn: () => showScreen("scr-dashboard") }];
+  document.getElementById("explorerTitle").textContent = "🎯 CBT Daily Test Hub";
+
+  // तुरंत स्क्रीन खोलें ताकि क्लिक करते ही 0.1 सेकंड में पेज दिखे
+  document.getElementById("explorerBody").innerHTML = `
+    <div class="sub-grid">
+      <div class="sub-card" onclick="launchSmartCbt('gk', 20, '🌍 GK / GS CBT (20 Q)')"><span class="sub-icon">🌍</span><div class="sub-name">GK / GS</div><div class="sub-sub">20 प्रश्न • Zero-Repeat</div></div>
+      <div class="sub-card" onclick="launchSmartCbt('maths', 20, '📐 Maths CBT (20 Q)')"><span class="sub-icon">📐</span><div class="sub-name">Mathematics</div><div class="sub-sub">20 प्रश्न • Zero-Repeat</div></div>
+      <div class="sub-card" onclick="launchSmartCbt('hindi', 20, '📖 Hindi CBT (20 Q)')"><span class="sub-icon">📖</span><div class="sub-name">Hindi</div><div class="sub-sub">20 प्रश्न • Zero-Repeat</div></div>
+      <div class="sub-card" onclick="launchSmartCbt('reasoning', 20, '🧠 Reasoning CBT (20 Q)')"><span class="sub-icon">🧠</span><div class="sub-name">Reasoning</div><div class="sub-sub">20 प्रश्न • Zero-Repeat</div></div>
+    </div>
+    <button class="btn btn-primary" style="margin-bottom:10px; font-weight:800;" onclick="launchSmartCbt('full', 80, '🏆 SSC GD Full Mock Paper (80 Q)')">🏆 5. SSC GD Full Mock Paper (सभी विषय एक साथ)</button>
+    <button class="btn btn-outline" style="margin-bottom:14px;" onclick="openWeakTopicAnalyzer()">📊 6. Weak Topic Analyzer (कमज़ोर टॉपिक जाँचें)</button>
+    <h4 style="margin:10px 0 8px; font-size:14px; color:var(--muted);">🗓️ पिछले 7 दिनों के CBT टेस्ट (8वें दिन पुराना अपने आप हटेगा)</h4>
+    <div id="cbtHistoryContainer"><div class="glass-card" style="font-size:13px; color:var(--muted);">⏳ हिस्ट्री लोड हो रही है...</div></div>`;
+  showScreen("scr-explorer");
+
+  const histBox = document.getElementById("cbtHistoryContainer");
+  if (!db || !currentUser) {
+    if (histBox) histBox.innerHTML = `<div class="glass-card" style="font-size:13px; color:var(--muted);">अभी तक कोई CBT टेस्ट नहीं दिया गया है।</div>`;
+    return;
+  }
+
+  try {
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const histRef = db.ref(`cbtHistoryOnly/${currentUser.phone}`);
+    const hSnap = await histRef.once("value");
+    let listArr = [];
+    if (hSnap.exists()) {
+      for (const [k, item] of Object.entries(hSnap.val())) {
+        if (Date.now() - item.timestamp > sevenDaysMs) {
+          histRef.child(k).remove().catch(() => {});
+        } else {
+          listArr.push({ key: k, ...item });
+        }
+      }
+      listArr.sort((a, b) => b.timestamp - a.timestamp);
+    }
+    window._cbtHistCache = listArr;
+    if (!histBox) return;
+    if (listArr.length === 0) {
+      histBox.innerHTML = `<div class="glass-card" style="font-size:13px; color:var(--muted);">अभी तक कोई CBT टेस्ट नहीं दिया गया है।</div>`;
+    } else {
+      histBox.innerHTML = listArr.map((item, idx) => {
+        const dayNum = Math.min(7, Math.floor((Date.now() - item.timestamp) / 86400000) + 1);
+        return `<div class="list-item" onclick="openSavedCbtReportIdx(${idx})">
+          <div>
+            <div style="font-weight:800; font-size:14px;">📝 ${item.testTitle || "CBT Test"} <span style="font-size:11px; color:var(--primary);">(Day ${dayNum}/7)</span></div>
+            <div style="font-size:12px; color:var(--success); font-weight:700;">स्कोर: ${item.correct}/${item.total} सही • ${item.wrong} गलत • ${item.dateStr}</div>
+          </div>
+          <span style="font-size:12px; color:var(--primary); font-weight:800;">रिपोर्ट ➡️</span>
+        </div>`;
+      }).join("");
+    }
+  } catch (e) {
+    if (histBox) histBox.innerHTML = `<div class="glass-card" style="font-size:13px; color:var(--muted);">अभी तक कोई CBT टेस्ट नहीं दिया गया है।</div>`;
+  }
+}
+
+function extractQuestionsFromContent(allContent, targetSub) {
+  let pool = [], sols = [], forms = [];
+  const subKeys = (targetSub === "full") ? ["gk", "hindi", "reasoning", "maths"] : [targetSub];
+  subKeys.forEach(sKey => {
+    const parts = allContent[sKey];
+    if (!parts) return;
+    Object.values(parts).forEach(pObj => {
+      if (pObj.combined_pyq_sets) {
+        Object.values(pObj.combined_pyq_sets).forEach(s => {
+          if (s.quiz) {
+            try {
+              parseQuizArray(s.quiz).forEach(q => {
+                q._subKey = sKey;
+                pool.push(q);
+              });
+            } catch (e) {}
+          }
+          if (s.sol) sols.push(s.sol);
+          if (s.form) forms.push(s.form);
+        });
+      }
+      Object.entries(pObj).forEach(([k, val]) => {
+        if (k.startsWith("ch_") && val && val.notes) {
+          try {
+            const notesObj = eval("({" + val.notes.replace(/,\s*$/, "") + "})");
+            Object.values(notesObj).forEach(top => {
+              (top.branches || []).forEach(br => {
+                (br.points || []).forEach(pt => {
+                  const plain = pt.replace(/<[^>]*>/g, "").trim();
+                  if (plain.length > 25 && plain.length < 180) {
+                    const nq = [0, top.title || br.heading || "Smart Note", `कथन सत्यापित करें: "${plain}" — यह किस विषय/टॉपिक से संबंधित है?`, top.title || "सही कथन", "अन्य विषय", "इनमें से कोई नहीं", "उपरोक्त सभी", 0, "Smart Note", sKey];
+                    nq._subKey = sKey;
+                    pool.push(nq);
+                  }
+                });
+              });
+            });
+          } catch (e) {}
+        }
+      });
+    });
+  });
+  return { pool, sols, forms };
+}
+
+async function launchSmartCbt(mode, qCount, titleLabel) {
+  let allContent = window._allContentCache;
+  if (!allContent && db) {
+    const snap = await db.ref("content").once("value");
+    if (snap.exists()) {
+      allContent = snap.val();
+      window._allContentCache = allContent;
+    }
+  }
+  if (!allContent) { alert("अभी डेटाबेस में प्रश्न उपलब्ध नहीं हैं।"); return; }
+
+  const { pool, sols, forms } = extractQuestionsFromContent(allContent, mode);
+  if (pool.length === 0) { alert("इस विषय के प्रश्न अभी उपलब्ध नहीं हैं।"); return; }
+
+  const usedKey = "sscgd_cbt_used_" + mode;
+  let usedIds = [];
+  try { usedIds = JSON.parse(localStorage.getItem(usedKey) || "[]"); } catch (e) {}
+
+  let freshPool = pool.filter(q => !usedIds.includes(String(q[2]).slice(0, 60)));
+  if (freshPool.length < Math.min(qCount, pool.length)) {
+    usedIds = [];
+    freshPool = [...pool];
+  }
+
+  freshPool.sort(() => Math.random() - 0.5);
+  const selected = freshPool.slice(0, qCount);
+  selected.forEach(q => usedIds.push(String(q[2]).slice(0, 60)));
+  try { localStorage.setItem(usedKey, JSON.stringify(usedIds)); } catch (e) {}
+
+  activeQuestions = selected;
+  userAnswers = new Array(activeQuestions.length).fill(null);
+  qIndex = 0;
+  const hideExtra = (mode === "hindi" || mode === "gk");
+  activeSetMeta = { sol: sols.join("\n") || "उपलब्ध नहीं", form: forms.join("\n") || "उपलब्ध नहीं", title: titleLabel, fromSet: false, isCbt: true, subKey: mode, hideExtra };
+  renderQuestion();
+  showScreen("scr-quiz");
+}
+
+async function openWeakTopicAnalyzer() {
+  navStack.push({ fn: () => openCbtHome() });
+  document.getElementById("explorerTitle").textContent = "📊 Weak Topic Analyzer (7-Day Report)";
+  if (!db) return;
+  const hSnap = await db.ref(`cbtHistoryOnly/${currentUser.phone}`).once("value");
+  if (!hSnap.exists()) {
+    document.getElementById("explorerBody").innerHTML = `<div class="glass-card">पिछले 7 दिनों में अभी कोई CBT टेस्ट नहीं दिया गया है। कम से कम 1 टेस्ट देने के बाद आपकी कमज़ोरियों की पूरी रिपोर्ट यहाँ दिखेगी।</div>`;
+    return;
+  }
+  const topicStats = {};
+  Object.values(hSnap.val()).forEach(rep => {
+    (rep.questions || []).forEach((q, idx) => {
+      const topic = q[1] || "सामान्य टॉपिक";
+      const subName = SYLLABUS[q._subKey || rep.subKey]?.name || "SSC GD";
+      const key = subName + " ➔ " + topic;
+      if (!topicStats[key]) topicStats[key] = { total: 0, wrong: 0 };
+      topicStats[key].total++;
+      const uAns = rep.userAnswers ? rep.userAnswers[idx] : null;
+      if (uAns !== null && uAns !== Number(q[7])) topicStats[key].wrong++;
+    });
+  });
+
+  const sorted = Object.entries(topicStats).sort((a, b) => (b[1].wrong / b[1].total) - (a[1].wrong / a[1].total));
+  document.getElementById("explorerBody").innerHTML = `
+    <div class="glass-card">
+      <p style="font-size:13px; color:var(--primary); font-weight:700;">🔍 पिछले 7 दिनों के सभी CBT टेस्ट की जाँच के आधार पर आपके सबसे कमज़ोर से लेकर मज़बूत टॉपिक:</p>
+    </div>
+    ${sorted.map(([name, st]) => {
+      const acc = Math.round(((st.total - st.wrong) / st.total) * 100);
+      const isWeak = acc < 60;
+      return `<div class="glass-card" style="padding:12px; border-left:4px solid ${isWeak ? '#dc2626' : '#059669'};">
+        <div style="font-weight:800; font-size:14px;">${isWeak ? '⚠️ कमज़ोर:' : '✅ मज़बूत:'} ${name}</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:4px;">कुल प्रश्न: ${st.total} • गलत: <b style="color:#dc2626;">${st.wrong}</b> • सटीकता: <b style="color:${isWeak ? '#dc2626' : '#059669'};">${acc}%</b></div>
+      </div>`;
+    }).join("")}`;
+    }
+      // ==================== PART 3C-2 (भाग 2): REPORT, CHAT, REFER & SAVE LINK ====================
 async function finishQuizAndSave() {
   let correct = 0, wrong = 0, skipped = 0;
   activeQuestions.forEach((q, idx) => {
@@ -1508,13 +1707,13 @@ function openSavedCbtReport(rep) {
   document.getElementById("reportBackBtn").textContent = rep.fromSet ? "⬅️ वापस Set पर जाएं" : "⬅️ वापस CBT Hub पर जाएं";
   const extraBtns = document.getElementById("reportExtraBtns");
   if (extraBtns) extraBtns.style.display = rep.hideExtra ? "none" : "grid";
-  document.getElementById("reportStats").innerHTML = `<div style="background:rgba(16,185,129,0.15); padding:10px; border-radius:12px;"><div style="font-size:18px; font-weight:800; color:#34d399;">${rep.correct}</div><div style="font-size:11px; color:#f8fafc;">सही</div></div><div style="background:rgba(239,68,68,0.15); padding:10px; border-radius:12px;"><div style="font-size:18px; font-weight:800; color:#f87171;">${rep.wrong}</div><div style="font-size:11px; color:#f8fafc;">गलत</div></div><div style="background:rgba(148,163,184,0.15); padding:10px; border-radius:12px;"><div style="font-size:18px; font-weight:800; color:#cbd5e1;">${rep.skipped}</div><div style="font-size:11px; color:#f8fafc;">छोड़े</div></div>`;
-  let revHtml = `<h4 style="margin:10px 0; font-size:14px; color:#facc15;">🔍 प्रश्न-वार समीक्षा:</h4>`;
+  document.getElementById("reportStats").innerHTML = `<div style="background:#dcfce7; padding:10px; border-radius:12px; border:1px solid #86efac;"><div style="font-size:18px; font-weight:900; color:#15803d;">${rep.correct}</div><div style="font-size:11px; color:#166534; font-weight:700;">सही</div></div><div style="background:#fee2e2; padding:10px; border-radius:12px; border:1px solid #fca5a5;"><div style="font-size:18px; font-weight:900; color:#dc2626;">${rep.wrong}</div><div style="font-size:11px; color:#991b1b; font-weight:700;">गलत</div></div><div style="background:#f1f5f9; padding:10px; border-radius:12px; border:1px solid #cbd5e1;"><div style="font-size:18px; font-weight:900; color:#334155;">${rep.skipped}</div><div style="font-size:11px; color:#475569; font-weight:700;">छोड़े</div></div>`;
+  let revHtml = `<h4 style="margin:10px 0; font-size:14px; color:var(--primary); font-weight:800;">🔍 प्रश्न-वार समीक्षा:</h4>`;
   rep.questions.forEach((q, idx) => {
     const uAns = rep.userAnswers ? rep.userAnswers[idx] : null;
     const cAns = Number(q[7]);
     const opts = [q[3], q[4], q[5], q[6]];
-    revHtml += `<div class="glass-card" style="padding:12px; background:#112240; border:1px solid rgba(255,255,255,0.1);"><div style="font-size:13.5px; font-weight:700; margin-bottom:6px; color:#f8fafc;">Q${idx+1}. ${q[2]}</div><div style="font-size:12px; color:#34d399;">✅ सही: ${opts[cAns]}</div><div style="font-size:12px; color:${uAns === cAns ? '#34d399' : '#f87171'};">👤 आपका: ${uAns !== null ? opts[uAns] : 'छोड़ा गया'}</div></div>`;
+    revHtml += `<div class="glass-card" style="padding:12px;"><div style="font-size:13.5px; font-weight:800; margin-bottom:6px;">Q${idx+1}. ${q[2]}</div><div style="font-size:12px; color:#15803d; font-weight:700;">✅ सही: ${opts[cAns]}</div><div style="font-size:12px; font-weight:700; color:${uAns === cAns ? '#15803d' : '#dc2626'};">👤 आपका: ${uAns !== null ? opts[uAns] : 'छोड़ा गया'}</div></div>`;
   });
   document.getElementById("reportExtraArea").innerHTML = revHtml;
   showScreen("scr-report");
@@ -1543,7 +1742,7 @@ function openLiveChat() {
     snap.forEach(child => {
       const m = child.val();
       if (Date.now() - m.ts > threeDaysMs) chatRef.child(child.key).remove();
-      else box.innerHTML += `<div class="chat-msg ${m.phone === currentUser.phone ? 'me' : ''}"><div style="font-size:10.5px; color:#facc15; font-weight:700;">${m.name}</div><div style="color:#f8fafc;">${m.text}</div></div>`;
+      else box.innerHTML += `<div class="chat-msg ${m.phone === currentUser.phone ? 'me' : ''}"><div style="font-size:10.5px; color:var(--primary); font-weight:800;">${m.name}</div><div>${m.text}</div></div>`;
     });
     box.scrollTop = box.scrollHeight;
   });
@@ -1591,15 +1790,15 @@ function loadMyWithdrawHistory() {
   if (!db) return;
   db.ref("withdrawals").orderByChild("phone").equalTo(currentUser.phone).on("value", snap => {
     const list = document.getElementById("withdrawHistoryList");
-    if (!snap.exists()) { list.innerHTML = `<div style="font-size:12px; color:#94a3b8;">कोई हिस्ट्री नहीं।</div>`; return; }
+    if (!snap.exists()) { list.innerHTML = `<div style="font-size:12px; color:var(--muted);">कोई हिस्ट्री नहीं।</div>`; return; }
     let html = "";
     snap.forEach(c => {
       const w = c.val();
-      html += `<div class="list-item" style="padding:10px 12px; background:#112240; border:1px solid rgba(255,255,255,0.1);"><div><div style="font-weight:700; color:#f8fafc;">₹${w.amount} — ${w.upi}</div></div><span style="font-size:11.5px; font-weight:800; color:${w.status === 'Paid Successful' ? '#10b981' : '#facc15'};">${w.status}</span></div>`;
+      html += `<div class="list-item" style="padding:10px 12px;"><div><div style="font-weight:700;">₹${w.amount} — ${w.upi}</div></div><span style="font-size:11.5px; font-weight:800; color:${w.status === 'Paid Successful' ? '#059669' : '#d97706'};">${w.status}</span></div>`;
     });
     list.innerHTML = html;
   });
-}
+    }
     function getCleanSiteLink() {
   return (appSettings && appSettings.webLink && appSettings.webLink.startsWith("http"))
     ? appSettings.webLink
@@ -1638,10 +1837,10 @@ function downloadWebsiteShortcut() {
 <meta http-equiv="refresh" content="0;url=${siteUrl}">
 <title>SSC GD Smart Prep - Study Link</title>
 </head>
-<body style="font-family:sans-serif;text-align:center;padding:40px;background:#0a192f;color:#f8fafc;">
+<body style="font-family:sans-serif;text-align:center;padding:40px;background:#e7eeec;color:#132a28;">
 <h2>📚 SSC GD Smart Prep खुल रहा है...</h2>
 <p>यदि अपने आप न खुले, तो नीचे क्लिक करें:</p>
-<a href="${siteUrl}" style="display:inline-block;padding:14px 24px;background:#facc15;color:#0a192f;font-weight:bold;border-radius:10px;text-decoration:none;">➡️ वेबसाइट खोलें</a>
+<a href="${siteUrl}" style="display:inline-block;padding:14px 24px;background:#0f766e;color:#ffffff;font-weight:bold;border-radius:10px;text-decoration:none;">➡️ वेबसाइट खोलें</a>
 <script>window.location.replace("${siteUrl}");<\/script>
 </body>
 </html>`;
@@ -1696,6 +1895,7 @@ function shareWebsiteNative() {
   }
 }
 // ==================== PART 3C-2 SAMAPT ====================
+    
     // ==================== PART 3C-3A START: SECURE PAYMENT, GD123 OFFER, VERIFIED UPI LOCK & ADMIN CONTENT ====================
 function openPaymentModal() {
   appliedReferralCode = "";
