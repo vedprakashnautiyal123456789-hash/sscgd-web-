@@ -1475,6 +1475,7 @@ function openPartCleanView() {
 }
 // ==================== PART 3C-1 SAMAPT ====================
 
+        
 // ==================== PART 3C-2 START (भाग 1): CBT HUB, SMART CBT & WEAK TOPIC AI ====================
 function reportBack() {
   if (currentReportObj && currentReportObj.fromSet) {
@@ -1498,7 +1499,6 @@ async function openCbtHome() {
   navStack = [{ fn: () => showScreen("scr-dashboard") }];
   document.getElementById("explorerTitle").textContent = "🎯 CBT Daily Test Hub";
 
-  // तुरंत स्क्रीन खोलें ताकि क्लिक करते ही 0.1 सेकंड में पेज दिखे
   document.getElementById("explorerBody").innerHTML = `
     <div class="sub-grid">
       <div class="sub-card" onclick="launchSmartCbt('gk', 20, '🌍 GK / GS CBT (20 Q)')"><span class="sub-icon">🌍</span><div class="sub-name">GK / GS</div><div class="sub-sub">20 प्रश्न • Zero-Repeat</div></div>
@@ -1554,6 +1554,7 @@ async function openCbtHome() {
   }
 }
 
+// अब केवल असली PYQ Sets से ही प्रश्न लिए जाएंगे (Notes से नकली प्रश्न नहीं बनेंगे)
 function extractQuestionsFromContent(allContent, targetSub) {
   let pool = [], sols = [], forms = [];
   const subKeys = (targetSub === "full") ? ["gk", "hindi", "reasoning", "maths"] : [targetSub];
@@ -1575,25 +1576,6 @@ function extractQuestionsFromContent(allContent, targetSub) {
           if (s.form) forms.push(s.form);
         });
       }
-      Object.entries(pObj).forEach(([k, val]) => {
-        if (k.startsWith("ch_") && val && val.notes) {
-          try {
-            const notesObj = eval("({" + val.notes.replace(/,\s*$/, "") + "})");
-            Object.values(notesObj).forEach(top => {
-              (top.branches || []).forEach(br => {
-                (br.points || []).forEach(pt => {
-                  const plain = pt.replace(/<[^>]*>/g, "").trim();
-                  if (plain.length > 25 && plain.length < 180) {
-                    const nq = [0, top.title || br.heading || "Smart Note", `कथन सत्यापित करें: "${plain}" — यह किस विषय/टॉपिक से संबंधित है?`, top.title || "सही कथन", "अन्य विषय", "इनमें से कोई नहीं", "उपरोक्त सभी", 0, "Smart Note", sKey];
-                    nq._subKey = sKey;
-                    pool.push(nq);
-                  }
-                });
-              });
-            });
-          } catch (e) {}
-        }
-      });
     });
   });
   return { pool, sols, forms };
@@ -1611,7 +1593,7 @@ async function launchSmartCbt(mode, qCount, titleLabel) {
   if (!allContent) { alert("अभी डेटाबेस में प्रश्न उपलब्ध नहीं हैं।"); return; }
 
   const { pool, sols, forms } = extractQuestionsFromContent(allContent, mode);
-  if (pool.length === 0) { alert("इस विषय के प्रश्न अभी उपलब्ध नहीं हैं।"); return; }
+  if (pool.length === 0) { alert("इस विषय के असली PYQ प्रश्न अभी डेटाबेस में नहीं डाले गए हैं। कृपया पहले Admin Panel से PYQ Set अपलोड करें।"); return; }
 
   const usedKey = "sscgd_cbt_used_" + mode;
   let usedIds = [];
@@ -1673,7 +1655,8 @@ async function openWeakTopicAnalyzer() {
       </div>`;
     }).join("")}`;
     }
-      // ==================== PART 3C-2 (भाग 2): REPORT, CHAT, REFER & SAVE LINK ====================
+  
+  // ==================== PART 3C-2 (भाग 2): REPORT, CHAT, REFER & SAVE LINK ====================
 async function finishQuizAndSave() {
   let correct = 0, wrong = 0, skipped = 0;
   activeQuestions.forEach((q, idx) => {
@@ -1798,8 +1781,9 @@ function loadMyWithdrawHistory() {
     });
     list.innerHTML = html;
   });
-    }
-    function getCleanSiteLink() {
+          }
+    
+function getCleanSiteLink() {
   return (appSettings && appSettings.webLink && appSettings.webLink.startsWith("http"))
     ? appSettings.webLink
     : window.location.href;
@@ -1895,6 +1879,10 @@ function shareWebsiteNative() {
   }
 }
 // ==================== PART 3C-2 SAMAPT ====================
+    
+      
+
+
     
     // ==================== PART 3C-3A START: SECURE PAYMENT, GD123 OFFER, VERIFIED UPI LOCK & ADMIN CONTENT ====================
 function openPaymentModal() {
