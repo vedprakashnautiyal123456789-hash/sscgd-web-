@@ -822,10 +822,6 @@ function handleEntry(mode) {
 }
 // ==================== PART 3B-1 SAMAPT ====================
   
-
-
-
-  
 // ==================== PART 3B-2 START (भाग 1): SETTINGS, TRIAL FIX & ADMIN TRIGGER ====================
 function toggleReadingMode() {
   const isOn = document.body.classList.toggle("reading-mode");
@@ -936,10 +932,14 @@ document.getElementById("secretAdminTrigger").addEventListener("click", () => {
 function verifyAdminPass() {
   if (document.getElementById("adminPassInput").value === "1*2*3*4*5") {
     closeModal("adminPassModal");
-    loadAdminWithdrawsAndUsers();
-    loadSelectedCodePartDraft();
-    loadGithubConfigUI();
     showScreen("scr-admin");
+    try {
+      if (db) {
+        loadAdminWithdrawsAndUsers();
+        loadSelectedCodePartDraft();
+      }
+      loadGithubConfigUI();
+    } catch (e) {}
   } else {
     alert("❌ गलत पासवर्ड!");
   }
@@ -1017,8 +1017,8 @@ function buildHandwrittenSolutionsHtml(quizRaw, solRaw, setLabel) {
   }
 
   return html + `<div class="lined-paper"><span class="handwritten-text">${formatMathLineByLine(solRaw || "अभी हल उपलब्ध नहीं है।")}</span></div>`;
-}
-
+               }
+    
 function buildFormulasHtml(formRaw, setLabel) {
   let html = `<h3 style="text-align:center; color:#facc15; margin-bottom:12px;">📐 Formulas & Tricks (${setLabel})</h3>`;
   let forms = null;
@@ -1197,6 +1197,8 @@ async function openCombinedPyqSets() {
 
 async function viewSetExtra(setPath, mode, setLabel) {
   navStack.push({ fn: () => openCombinedPyqSets() });
+  async function viewSetExtra(setPath, mode, setLabel) {
+  navStack.push({ fn: () => openCombinedPyqSets() });
   document.getElementById("explorerTitle").textContent = (mode === "sol" ? "✍️ Handwritten Solution - " : "📐 Formulas & Tricks - ") + setLabel;
   document.getElementById("explorerBody").innerHTML = "<p>लोड हो रहा है...</p>";
   const snap = await db.ref(setPath).once("value");
@@ -1208,6 +1210,13 @@ async function viewSetExtra(setPath, mode, setLabel) {
   }
 }
 // ==================== PART 3B-2 SAMAPT ====================
+  
+
+
+
+
+  
+  
           
       
 // ==================== PART 3C-1 START: ERROR REPORT, RED/GREEN QUIZ & HORIZONTAL SINGLE-PAGE NOTES ====================
