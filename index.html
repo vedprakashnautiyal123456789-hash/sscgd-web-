@@ -520,7 +520,9 @@ const SYLLABUS = {
   }
 };
 // ==================== PART 3A SAMAPT ====================
-    // ==================== PART 3B-1 START: PERMANENT REFERRAL LOCK & FIREBASE ENGINE ====================
+
+    
+  // ==================== PART 3B-1 START: PERMANENT REFERRAL LOCK & FIREBASE ENGINE ====================
 function setCookie(name, val) {
   try {
     const d = new Date();
@@ -655,7 +657,7 @@ function startFirebaseEngine() {
   db.ref("content").on("value", snap => {
     window._allContentCache = snap.exists() ? snap.val() : {};
   });
-      db.ref("settings").on("value", snap => {
+                                                                            db.ref("settings").on("value", snap => {
     if (snap.exists()) {
       appSettings = { ...appSettings, ...snap.val() };
       const minW = Number(appSettings.minWithdraw) || 1000;
@@ -762,18 +764,7 @@ function handleEntry(mode) {
     currentUser.refCode = permCode;
   }
   saveUserLocal(currentUser);
-
-  const hasSeenSavePrompt = localStorage.getItem("sscgd_seen_save_prompt") || getCookie("sscgd_seen_save_prompt");
-  if (!hasSeenSavePrompt) {
-    enterDashboard();
-    if (typeof openSaveLinkScreen === "function") {
-      openSaveLinkScreen();
-    } else if (typeof showScreen === "function") {
-      showScreen("scr-savelink");
-    }
-  } else {
-    enterDashboard();
-  }
+  enterDashboard();
 
   if (db) {
     db.ref("users/" + DEVICE_ID).once("value").then(snap => {
@@ -792,6 +783,11 @@ function handleEntry(mode) {
   }
 }
 // ==================== PART 3B-1 SAMAPT ====================
+      
+  
+
+
+     
     
 
 // ==================== PART 3B-2 START (भाग 1): SETTINGS, TRIAL FIX & ADMIN TRIGGER ====================
