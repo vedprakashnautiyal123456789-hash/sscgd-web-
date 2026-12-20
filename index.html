@@ -79,9 +79,8 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
 </style>
 </head>
 <!-- ==================== PART 1 SAMAPT ==================== -->
-  
-  
-  <!-- ==================== PART 2A START: USER SCREENS ==================== -->
+
+    <!-- ==================== PART 2A START: USER SCREENS ==================== -->
 <body>
 <div id="secWatermark"></div>
 <div class="app-shell">
@@ -93,49 +92,6 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
     <div id="trialBadge" class="status-pill">Ready</div>
   </div>
 
-  <!-- डैशबोर्ड से पहले वेबसाइट लिंक सुरक्षित करने का विशेष निर्देश -->
-  <div id="scr-savelink" class="screen">
-    <div class="glass-card" style="text-align:center; padding:22px 16px; border:1.5px solid #0f766e;">
-      <div style="font-size:44px; margin-bottom:8px;">📚🔖</div>
-      <h2 style="font-size:20px; font-weight:800; color:#0f766e; margin-bottom:10px;">विशेष निर्देश — अपनी पढ़ाई सुरक्षित रखें!</h2>
-      <p style="font-size:13.5px; line-height:1.7; color:#132a28; background:#e6f2f0; border:1px solid #99d5ce; padding:12px; border-radius:12px; margin-bottom:16px;">
-        प्रिय विद्यार्थी, आप <b>Instagram, YouTube, Facebook या WhatsApp</b> से आए हैं। ऐप बंद होते ही यह लिंक हट सकता है।<br><br>
-        भविष्य में अपनी <b>SSC GD की तैयारी</b> बिना रुकावट जारी रखने के लिए नीचे दिए गए बटन पर दबाकर इस वेबसाइट का लिंक अपनी पसंद की जगह पर सुरक्षित कर लें।
-      </p>
-
-      <button class="btn btn-primary" style="font-size:15px; padding:13px; margin-bottom:12px;" onclick="toggleSaveLinkOptions()">
-        🔖 Save Website Link (लिंक सेव करें)
-      </button>
-
-      <div id="saveLinkOptionsBox" style="display:none; text-align:left; background:#eef3f2; border:1.5px solid #0f766e; border-radius:14px; padding:12px; margin-bottom:14px;">
-        <div style="font-size:12.5px; font-weight:700; color:#0f766e; margin-bottom:10px; text-align:center;">
-          👇 अपनी मर्ज़ी से कोई भी तरीका चुनें (जहाँ आप सेव करना चाहें):
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button class="btn btn-primary btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="downloadWebsiteShortcut()">
-            📥 1. फ़ोन में शॉर्टकट फ़ाइल Download करें (सबसे पक्का)
-          </button>
-          <button class="btn btn-green btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="saveLinkToWhatsApp()">
-            💬 2. WhatsApp पर खुद को भेजकर Save करें
-          </button>
-          <button class="btn btn-sm" style="background:#0284c7; color:#fff; justify-content:flex-start; padding:11px 12px;" onclick="saveLinkToTelegram()">
-            ✈️ 3. Telegram (Saved Messages) में Save करें
-          </button>
-          <button class="btn btn-outline btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="copyWebsiteLinkOnly()">
-            📋 4. Website Link Copy करें (Notes / Keep में रखें)
-          </button>
-          <button class="btn btn-outline btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="shareWebsiteNative()">
-            📲 5. अन्य ऐप चुनें (Chrome, Drive, Email, Home Screen)
-          </button>
-        </div>
-      </div>
-
-      <button class="btn btn-green" style="font-size:14.5px; padding:12px;" onclick="proceedFromSaveScreen()">
-        ➡️ आगे बढ़ें (डैशबोर्ड खोलें)
-      </button>
-    </div>
-  </div>
-
   <div id="scr-dashboard" class="screen active">
     <div class="glass-card" style="padding:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-color:#c4d0ce;">
       <div>
@@ -143,9 +99,27 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
         <div id="dashUserName" style="font-size:16.5px; font-weight:900; color:#132a28;">SSC GD Aspirant</div>
       </div>
       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-        <button class="btn btn-outline btn-sm" style="width:auto; border-color:#99d5ce; color:#0f766e; background:#e6f2f0;" onclick="openSaveLinkScreen()">🔖 Save Link</button>
         <button id="unlockTopBtn" class="btn btn-primary btn-sm" style="width:auto;" onclick="openPaymentModal()">👑 Unlock</button>
         <button class="btn btn-outline btn-sm" style="width:auto;" onclick="openUserSettingsModal()">⚙️ Settings</button>
+      </div>
+    </div>
+
+    <!-- लंबी Save Link पट्टी (सेव करने के 8 घंटे बाद अपने आप हट जाएगी) -->
+    <div id="saveLinkBannerWrapper" style="margin-bottom:14px;">
+      <button class="btn" style="width:100%; background:#e6f2f0; color:#0f766e; border:1.5px solid #0f766e; border-radius:14px; padding:12px 14px; font-size:13.5px; font-weight:800; line-height:1.45; text-align:left; justify-content:space-between; box-shadow:0 3px 10px rgba(15,118,110,0.12);" onclick="toggleSaveLinkOptions()">
+        <span>🔖 आगे भविष्य में पढ़ाई जारी रखने के लिए वेबसाइट को सेव कर लें</span>
+        <span style="font-size:16px; flex-shrink:0;">⬇️</span>
+      </button>
+
+      <div id="saveLinkOptionsBox" style="display:none; background:#f8faf9; border:1.5px solid #0f766e; border-top:none; border-radius:0 0 14px 14px; padding:12px; margin-top:-4px;">
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-primary btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="downloadWebsiteShortcut()">
+            📥 1. फ़ोन में शॉर्टकट फ़ाइल Download करें (Chrome पर खोलें)
+          </button>
+          <button class="btn btn-green btn-sm" style="justify-content:flex-start; padding:11px 12px;" onclick="saveLinkToWhatsApp()">
+            💬 2. WhatsApp पर खुद को भेजकर Save करें
+          </button>
+        </div>
       </div>
     </div>
 
@@ -176,6 +150,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
       </div>
     </div>
   </div>
+  
     <div id="scr-explorer" class="screen">
     <div class="back-bar" onclick="explorerBack()">⬅️ वापस जाएं</div>
     <h3 id="explorerTitle" style="font-size:18px; font-weight:800; margin-bottom:12px; color:#0f766e;"></h3>
