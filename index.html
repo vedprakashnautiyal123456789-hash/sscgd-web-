@@ -1444,12 +1444,6 @@ function openPartCleanView() {
 // ==================== PART 3C-1 SAMAPT ====================
     
 
-
-
-
-    
-
-        
 // ==================== PART 3C-2 START (भाग 1): CBT HUB, SMART CBT & WEAK TOPIC AI ====================
 function reportBack() {
   if (currentReportObj && currentReportObj.fromSet) {
@@ -1528,7 +1522,6 @@ async function openCbtHome() {
   }
 }
 
-// अब केवल असली PYQ Sets से ही प्रश्न लिए जाएंगे (Notes से नकली प्रश्न नहीं बनेंगे)
 function extractQuestionsFromContent(allContent, targetSub) {
   let pool = [], sols = [], forms = [];
   const subKeys = (targetSub === "full") ? ["gk", "hindi", "reasoning", "maths"] : [targetSub];
@@ -1628,9 +1621,8 @@ async function openWeakTopicAnalyzer() {
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">कुल प्रश्न: ${st.total} • गलत: <b style="color:#dc2626;">${st.wrong}</b> • सटीकता: <b style="color:${isWeak ? '#dc2626' : '#059669'};">${acc}%</b></div>
       </div>`;
     }).join("")}`;
-    }
-  
-  // ==================== PART 3C-2 (भाग 2): REPORT, CHAT, REFER & SAVE LINK ====================
+                             }
+      // ==================== PART 3C-2 (भाग 2): REPORT, CHAT, REFER & SAVE LINK ====================
 async function finishQuizAndSave() {
   let correct = 0, wrong = 0, skipped = 0;
   activeQuestions.forEach((q, idx) => {
@@ -1726,7 +1718,7 @@ function openReferPage() {
 function shareAppWhatsApp() {
   const link = appSettings.webLink || window.location.href;
   const msg = `🎖️ *SSC GD Smart Notes and Topic Wise PYQ*\n\n✅ हमारे ऐप/वेबसाइट में आपको 15,000+ Topic-wise Questions (Quiz), Topic-wise Detailed Notes और प्रतिदिन CBT Mock Test उपलब्ध होंगे!\n✅ पहले 3 दिन बिल्कुल FREE!\n\n🎁 मेरा Referral Code *${currentUser.refCode}* डालें और ₹50 का सीधा डिस्काउंट पाकर ₹99 का कोर्स पाएं *सिर्फ ₹49* में!\n\n👇 अभी खोलें और तैयारी शुरू करें:\n${link}`;
-  window.open("https" + "://api.whatsapp" + ".com/send?text=" + encodeURIComponent(msg), "_blank");
+  window.open("https://whatsapp.com" + encodeURIComponent(msg), "_blank");
 }
 
 async function requestWithdraw() {
@@ -1755,35 +1747,41 @@ function loadMyWithdrawHistory() {
     });
     list.innerHTML = html;
   });
-          }
-    
+}
+
 function getCleanSiteLink() {
   return (appSettings && appSettings.webLink && appSettings.webLink.startsWith("http"))
     ? appSettings.webLink
     : window.location.href;
 }
 
-function markSavePromptSeen() {
-  try { localStorage.setItem("sscgd_seen_save_prompt", "1"); } catch (e) {}
-  if (typeof setCookie === "function") setCookie("sscgd_seen_save_prompt", "1");
+function checkSaveLinkBannerVisibility() {
+  const wrap = document.getElementById("saveLinkBannerWrapper");
+  if (!wrap) return;
+  const savedTs = Number(localStorage.getItem("sscgd_link_saved_ts") || (typeof getCookie === "function" ? getCookie("sscgd_link_saved_ts") : 0) || 0);
+  const eightHoursMs = 8 * 60 * 60 * 1000;
+  if (savedTs > 0 && (Date.now() - savedTs) >= eightHoursMs) {
+    wrap.style.display = "none";
+  } else {
+    wrap.style.display = "block";
+  }
 }
 
-function openSaveLinkScreen() {
+function markSavePromptSeen() {
+  const existingTs = Number(localStorage.getItem("sscgd_link_saved_ts") || 0);
+  if (!existingTs) {
+    const nowStr = String(Date.now());
+    try { localStorage.setItem("sscgd_link_saved_ts", nowStr); } catch (e) {}
+    if (typeof setCookie === "function") setCookie("sscgd_link_saved_ts", nowStr);
+  }
   const box = document.getElementById("saveLinkOptionsBox");
   if (box) box.style.display = "none";
-  if (typeof showScreen === "function") showScreen("scr-savelink");
 }
 
 function toggleSaveLinkOptions() {
   const box = document.getElementById("saveLinkOptionsBox");
   if (!box) return;
   box.style.display = (box.style.display === "none" || !box.style.display) ? "block" : "none";
-}
-
-function proceedFromSaveScreen() {
-  markSavePromptSeen();
-  if (typeof enterDashboard === "function") enterDashboard();
-  else if (typeof showScreen === "function") showScreen("scr-dashboard");
 }
 
 function downloadWebsiteShortcut() {
@@ -1811,9 +1809,9 @@ function downloadWebsiteShortcut() {
     a.click();
     document.body.removeChild(a);
     markSavePromptSeen();
-    alert("✅ शॉर्टकट फ़ाइल (SSC_GD_Study_Website.html) आपके फ़ोन के Downloads फ़ोल्डर में सेव हो गई है!");
+    alert("✅ शॉर्टकट फ़ाइल (SSC_GD_Study_Website.html) आपके फ़ोन में सेव हो गई है! (यह पट्टी 8 घंटे बाद अपने आप हट जाएगी)");
   } catch (e) {
-    copyWebsiteLinkOnly();
+    alert("लिंक कॉपी करें: " + siteUrl);
   }
 }
 
@@ -1821,39 +1819,15 @@ function saveLinkToWhatsApp() {
   const siteUrl = getCleanSiteLink();
   const text = `📚 *SSC GD Smart Notes & PYQ Website Link (मेरी पढ़ाई के लिए सुरक्षित)*\n\n👇 इस लिंक पर क्लिक करके कभी भी पढ़ाई शुरू करें:\n${siteUrl}`;
   markSavePromptSeen();
-  window.open("https" + "://api.whatsapp" + ".com/send?text=" + encodeURIComponent(text), "_blank");
+  window.open("https://whatsapp.com" + encodeURIComponent(text), "_blank");
 }
 
-function saveLinkToTelegram() {
-  const siteUrl = getCleanSiteLink();
-  const text = "📚 SSC GD Smart Notes & PYQ Website Link (मेरी पढ़ाई के लिए सुरक्षित)";
-  markSavePromptSeen();
-  window.open("https" + "://t.me" + "/share/url?url=" + encodeURIComponent(siteUrl) + "&text=" + encodeURIComponent(text), "_blank");
-}
-
-function copyWebsiteLinkOnly() {
-  const siteUrl = getCleanSiteLink();
-  markSavePromptSeen();
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(siteUrl).then(() => {
-      alert("✅ वेबसाइट लिंक कॉपी हो गया है!\n\n" + siteUrl);
-    }).catch(() => { prompt("नीचे दिए गए लिंक को कॉपी करके सेव कर लें:", siteUrl); });
-  } else {
-    prompt("नीचे दिए गए लिंक को कॉपी करके सेव कर लें:", siteUrl);
-  }
-}
-
-function shareWebsiteNative() {
-  const siteUrl = getCleanSiteLink();
-  markSavePromptSeen();
-  if (navigator.share) {
-    navigator.share({ title: "SSC GD Smart Notes & PYQ", text: "📚 मेरी SSC GD की पढ़ाई का सुरक्षित वेबसाइट लिंक:", url: siteUrl }).catch(() => {});
-  } else {
-    copyWebsiteLinkOnly();
-  }
-}
+setInterval(checkSaveLinkBannerVisibility, 30000);
+setTimeout(checkSaveLinkBannerVisibility, 500);
 // ==================== PART 3C-2 SAMAPT ====================
     
+
+
       
 
 
