@@ -2520,7 +2520,7 @@ async function saveTrutiTextLive() {
     
 
 
-// ==================== PART 3C-3C START: GITHUB AUTO-SYNC & OFFLINE FALLBACK ENGINE ====================
+// ==================== PART 3C-3C START: GITHUB AUTO-SYNC & ADSENSE ADMIN ENGINE ====================
 function getGithubConfig() {
   return {
     owner: localStorage.getItem("sscgd_gh_owner") || "vedprakashnautiyal123456789-hash",
@@ -2562,7 +2562,8 @@ function utf8ToBase64(str) {
 async function pushContentToGithub(filePath, rawContent) {
   const cfg = getGithubConfig();
   if (!cfg.token || !cfg.owner || !cfg.repo) return false;
-  const apiUrl = `https://github.com{cfg.owner}/${cfg.repo}/contents/${filePath}`;
+  const ghApiBase = "https:" + "//api.github" + ".com/repos/";
+  const apiUrl = ghApiBase + cfg.owner + "/" + cfg.repo + "/contents/" + filePath;
   const headers = {
     "Authorization": "token " + cfg.token,
     "Accept": "application/vnd.github.v3+json",
@@ -2598,29 +2599,112 @@ function getOfflineContentNode(sKey, pKey) {
   return null;
 }
 
-// === FREE + ADS MODE OVERRIDE (NO PAYMENT POPUP & FOOTER LINKS) ===
+// === ADSENSE & FOOTER ADMIN CONTROLLER ===
+const DEFAULT_ADS_CFG = {
+  pubId: "ca-pub-6128821658535210",
+  aboutUrl: "https:" + "//sscgdbatch.blogspot" + ".com/p/about-us.html",
+  privacyUrl: "https:" + "//sscgdbatch.blogspot" + ".com/p/privacy-policy.html",
+  contactUrl: "https:" + "//sscgdbatch.blogspot" + ".com/p/contact-us.html",
+  dashAdCode: ""
+};
+
+function injectAdsenseHeadScript(pubId) {
+  const cleanId = (pubId || DEFAULT_ADS_CFG.pubId).trim();
+  if (!cleanId) return;
+  const old = document.getElementById("dynamicAdsenseScript");
+  if (old) old.remove();
+  const sc = document.createElement("script");
+  sc.id = "dynamicAdsenseScript";
+  sc.async = true;
+  sc.crossOrigin = "anonymous";
+  sc.src = "https:" + "//pagead2.googlesyndication" + ".com/pagead/js/adsbygoogle.js?client=" + cleanId;
+  document.head.appendChild(sc);
+}
+
+function applyAdsenseAndFooterUI(cfg) {
+  const data = { ...DEFAULT_ADS_CFG, ...(cfg || {}) };
+  injectAdsenseHeadScript(data.pubId);
+
+  const elPub = document.getElementById("cfgAdsPubId");
+  const elAb = document.getElementById("cfgLinkAbout");
+  const elPr = document.getElementById("cfgLinkPrivacy");
+  const elCo = document.getElementById("cfgLinkContact");
+  const elAd = document.getElementById("cfgDashAdCode");
+  if (elPub) elPub.value = data.pubId;
+  if (elAb) elAb.value = data.aboutUrl;
+  if (elPr) elPr.value = data.privacyUrl;
+  if (elCo) elCo.value = data.contactUrl;
+  if (elAd) elAd.value = data.dashAdCode || "";
+
+  const dash = document.getElementById("scr-dashboard");
+  if (!dash) return;
+
+  let adDiv = document.getElementById("dashBottomAdSlot");
+  if (!adDiv) {
+    adDiv = document.createElement("div");
+    adDiv.id = "dashBottomAdSlot";
+    adDiv.className = "ad-slot-box";
+    dash.appendChild(adDiv);
+  }
+  if (data.dashAdCode && data.dashAdCode.trim()) {
+    adDiv.style.display = "block";
+    adDiv.innerHTML = data.dashAdCode;
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+  } else {
+    adDiv.style.display = "none";
+  }
+
+  let footer = document.getElementById("adsenseFooterBox");
+  if (!footer) {
+    footer = document.createElement("div");
+    footer.id = "adsenseFooterBox";
+    footer.style.cssText = "text-align:center; padding:14px 8px; font-size:12px; color:#4b6360; border-top:1px solid #c4d0ce; margin-top:12px;";
+    dash.appendChild(footer);
+  }
+  footer.innerHTML = `
+    <a href="${data.aboutUrl}" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">About Us</a> •
+    <a href="${data.privacyUrl}" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">Privacy Policy</a> •
+    <a href="${data.contactUrl}" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">Contact Us</a>
+  `;
+}
+
+async function saveAdsenseAdminConfig() {
+  const payload = {
+    pubId: document.getElementById("cfgAdsPubId").value.trim() || DEFAULT_ADS_CFG.pubId,
+    aboutUrl: document.getElementById("cfgLinkAbout").value.trim() || DEFAULT_ADS_CFG.aboutUrl,
+    privacyUrl: document.getElementById("cfgLinkPrivacy").value.trim() || DEFAULT_ADS_CFG.privacyUrl,
+    contactUrl: document.getElementById("cfgLinkContact").value.trim() || DEFAULT_ADS_CFG.contactUrl,
+    dashAdCode: document.getElementById("cfgDashAdCode").value.trim()
+  };
+  localStorage.setItem("sscgd_ads_cfg", JSON.stringify(payload));
+  if (db) {
+    await db.ref("adsenseConfig").set(payload);
+  }
+  applyAdsenseAndFooterUI(payload);
+  alert("✅ AdSense ID, तीनों पेज लिंक और Ad कोड तुरंत LIVE हो गए हैं!");
+}
+
 (function enableFreeAdsMode() {
   window.checkAccessValid = function () { return true; };
   window.openPaymentModal = function () { return; };
 
-  const dash = document.getElementById("scr-dashboard");
-  if (dash && !document.getElementById("adsenseFooterBox")) {
-    const adDiv = document.createElement("div");
-    adDiv.id = "dashBottomAdSlot";
-    adDiv.className = "ad-slot-box";
-    adDiv.innerHTML = `<!-- यहाँ बाद में AdSense Display Ad कोड पेस्ट करें -->`;
-    dash.appendChild(adDiv);
+  let localCfg = null;
+  try { localCfg = JSON.parse(localStorage.getItem("sscgd_ads_cfg") || "null"); } catch (e) {}
+  applyAdsenseAndFooterUI(localCfg);
 
-    const footer = document.createElement("div");
-    footer.id = "adsenseFooterBox";
-    footer.style.cssText = "text-align:center; padding:14px 8px; font-size:12px; color:#4b6360; border-top:1px solid #c4d0ce; margin-top:12px;";
-    footer.innerHTML = `
-      <a href="https://sscgdbatch.blogspot.com/p/about-us.html" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">About Us</a> •
-      <a href="https://blogspot.com" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">Privacy Policy</a> •
-      <a href="https://sscgdbatch.blogspot.com/p/contact-us.html" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">Contact Us</a>
-    `;
-    dash.appendChild(footer);
-  }
+  const waitDb = setInterval(() => {
+    if (typeof db !== "undefined" && db) {
+      clearInterval(waitDb);
+      db.ref("adsenseConfig").on("value", snap => {
+        if (snap.exists()) {
+          localStorage.setItem("sscgd_ads_cfg", JSON.stringify(snap.val()));
+          applyAdsenseAndFooterUI(snap.val());
+        } else {
+          db.ref("adsenseConfig").set(DEFAULT_ADS_CFG).catch(() => {});
+        }
+      });
+    }
+  }, 500);
 })();
 // ==================== PART 3C-3C SAMAPT ====================
 </script>
