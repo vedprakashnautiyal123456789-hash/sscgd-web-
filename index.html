@@ -241,7 +241,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
       <div class="tab" onclick="switchAdminTab('visitors', this)">📊 Visitors</div>
       <div class="tab" onclick="switchAdminTab('codeparts', this)">🛠️ Code Parts (12)</div>
       <div class="tab" onclick="switchAdminTab('payments', this)">💳 Payments & Limit</div>
-      <div class="tab" onclick="switchAdminTab('github', this)">🐙 GitHub Sync</div>
+      <div class="tab" onclick="switchAdminTab('github', this)">🐙 GitHub & Ads</div>
       <div class="tab" onclick="switchAdminTab('errors', this)">⚠️ Errors</div>
       <div class="tab" onclick="switchAdminTab('withdraws', this)">💸 Withdraws</div>
     </div>
@@ -299,7 +299,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
         <div id="adminVisitorLogsList">लोड हो रहा है...</div>
       </div>
     </div>
-        <div id="adm-codeparts" class="adm-pane" style="display:none;">
+           <div id="adm-codeparts" class="adm-pane" style="display:none;">
       <div class="glass-card">
         <p style="font-size:12px; color:#fef08a; margin-bottom:10px;">📌 सभी 12 मेन पार्ट्स की पूरी सूची — किसी भी पार्ट का नया कोड बदलें, पहले खुद <b>Preview</b> देखें, और जब तक <b>LIVE ON</b> न करें तब तक छात्रों को पुराना सिस्टम ही दिखेगा।</p>
         <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">मेन पार्ट चुनें (सभी 12 पार्ट्स):</div>
@@ -347,8 +347,7 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
         <button class="btn btn-gold btn-sm" style="margin-top:10px;" onclick="triggerInAppPayment(1, 'ADMIN_TEST')">🧪 ₹1 पेमेंट टेस्ट करें</button>
       </div>
     </div>
-
-        <div id="adm-github" class="adm-pane" style="display:none;">
+           <div id="adm-github" class="adm-pane" style="display:none;">
       <div class="glass-card">
         <h4 style="color:#facc15; margin-bottom:8px;">🐙 GitHub Auto-Sync (12th Module)</h4>
         <p style="font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:10px;">
@@ -359,6 +358,29 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
         <input type="password" id="cfgGhToken" class="inp" placeholder="GitHub Token (ghp_xxxxxxxxxxxx)">
         <button class="btn btn-green btn-sm" onclick="saveGithubConfig()">💾 Save GitHub Sync Settings</button>
         <div id="ghSyncStatus" style="font-size:12px; color:#34d399; margin-top:10px;"></div>
+      </div>
+
+      <div class="glass-card" style="border-color:#0f766e;">
+        <h4 style="color:#0f766e; margin-bottom:8px;">📢 AdSense & Footer Links (1-Click Control)</h4>
+        <p style="font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:10px;">
+          यहाँ अपनी AdSense ID, तीनों पेज लिंक और Ad कोड डालें—वेबसाइट पर तुरंत लाइव हो जाएगा:
+        </p>
+        <div style="font-size:12px; font-weight:700; margin-bottom:3px;">1. AdSense Publisher ID:</div>
+        <input type="text" id="cfgAdsPubId" class="inp" value="ca-pub-6128821658535210" placeholder="ca-pub-6128821658535210">
+        
+        <div style="font-size:12px; font-weight:700; margin-bottom:3px;">2. About Us पेज लिंक:</div>
+        <input type="text" id="cfgLinkAbout" class="inp" placeholder="About Us URL डालें">
+        
+        <div style="font-size:12px; font-weight:700; margin-bottom:3px;">3. Privacy Policy पेज लिंक:</div>
+        <input type="text" id="cfgLinkPrivacy" class="inp" placeholder="Privacy Policy URL डालें">
+        
+        <div style="font-size:12px; font-weight:700; margin-bottom:3px;">4. Contact Us पेज लिंक:</div>
+        <input type="text" id="cfgLinkContact" class="inp" placeholder="Contact Us URL डालें">
+        
+        <div style="font-size:12px; font-weight:700; margin-bottom:3px;">5. Dashboard Display Ad कोड (अप्रूवल के बाद डालें):</div>
+        <textarea id="cfgDashAdCode" class="inp" style="min-height:80px;" placeholder="यहाँ AdSense का Display Ad कोड पेस्ट करें"></textarea>
+        
+        <button class="btn btn-primary btn-sm" onclick="saveAdsenseAdminConfig()">🚀 Save & Live (AdSense + Footer)</button>
       </div>
     </div>
 
@@ -379,6 +401,8 @@ textarea.inp{min-height:140px;font-family:monospace;font-size:12px}
   </div>
 </div>
 <!-- ==================== PART 2B-1 SAMAPT ==================== -->
+     
+           
           
 <!-- ==================== PART 2B-2 START: SETTINGS, REPORT ERROR, PAYMENT & ADMIN MODALS ==================== -->
 <div id="userSettingsModal" class="modal-bg">
