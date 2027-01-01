@@ -2492,7 +2492,10 @@ async function saveTrutiTextLive() {
   alert("✅ सुधार तुरंत LIVE हो गया है और रिपोर्ट हटा दी गई है!");
 }
 // ==================== PART 3C-3B SAMAPT ====================
-    // ==================== PART 3C-3C START: GITHUB AUTO-SYNC & OFFLINE FALLBACK ENGINE ====================
+    
+
+
+// ==================== PART 3C-3C START: GITHUB AUTO-SYNC & OFFLINE FALLBACK ENGINE ====================
 function getGithubConfig() {
   return {
     owner: localStorage.getItem("sscgd_gh_owner") || "vedprakashnautiyal123456789-hash",
@@ -2569,6 +2572,31 @@ function getOfflineContentNode(sKey, pKey) {
   }
   return null;
 }
+
+// === FREE + ADS MODE OVERRIDE (NO PAYMENT POPUP & FOOTER LINKS) ===
+(function enableFreeAdsMode() {
+  window.checkAccessValid = function () { return true; };
+  window.openPaymentModal = function () { return; };
+
+  const dash = document.getElementById("scr-dashboard");
+  if (dash && !document.getElementById("adsenseFooterBox")) {
+    const adDiv = document.createElement("div");
+    adDiv.id = "dashBottomAdSlot";
+    adDiv.className = "ad-slot-box";
+    adDiv.innerHTML = `<!-- यहाँ अपना Dashboard Display Ad कोड पेस्ट करें -->`;
+    dash.appendChild(adDiv);
+
+    const footer = document.createElement("div");
+    footer.id = "adsenseFooterBox";
+    footer.style.cssText = "text-align:center; padding:14px 8px; font-size:12px; color:#4b6360; border-top:1px solid #c4d0ce; margin-top:12px;";
+    footer.innerHTML = `
+      <a href="https://sscgdnotes.in" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">About Us</a> •
+      <a href="https://sscgdnotes.in" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">Privacy Policy</a> •
+      <a href="https://sscgdnotes.in" target="_blank" style="color:#0f766e; font-weight:700; text-decoration:none; margin:0 6px;">Contact Us</a>
+    `;
+    dash.appendChild(footer);
+  }
+})();
 // ==================== PART 3C-3C SAMAPT ====================
 </script>
 </body>
